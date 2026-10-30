@@ -18,5 +18,10 @@ class UserChecker implements UserCheckerInterface
 
     public function checkPostAuth(UserInterface $user): void
     {
+        if ($user instanceof User && !$user->isVerified()) {
+            throw new CustomUserMessageAccountStatusException(
+                'Veuillez confirmer votre adresse e-mail avant de vous connecter.'
+            );
+        }
     }
 }

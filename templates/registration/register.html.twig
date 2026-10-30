@@ -1,0 +1,183 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block body %}
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .register-wrapper {
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 15px;
+        }
+
+        .register-card {
+            width: 100%;
+            max-width: 500px;
+            padding: 40px;
+            background: rgba(255,255,255,0.97);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        .register-icon {
+            width: 75px;
+            height: 75px;
+            background: #e8efff;
+            color: #3159a5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 20px;
+        }
+
+        .register-card h1 {
+            text-align: center;
+            font-size: 27px;
+            font-weight: 700;
+            color: #172b4d;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #8490a5;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .register-card label {
+            font-weight: 600;
+            color: #344563;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .register-card input:not([type="checkbox"]),
+        .register-card select,
+        .register-card textarea {
+            width: 100%;
+            min-height: 48px;
+            border: 1px solid #dce3ef;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            background: #f8faff;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .register-card input:focus,
+        .register-card select:focus,
+        .register-card textarea:focus {
+            border-color: #4169c1;
+            box-shadow: 0 0 0 3px rgba(65,105,193,0.12);
+            background: white;
+        }
+
+        .register-card input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .register-card ul {
+            color: #dc3545;
+            font-size: 13px;
+            padding-left: 20px;
+        }
+
+        .btn-register {
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(135deg, #3159a5, #4779d4);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            transition: 0.3s;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(49,89,165,0.3);
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 25px;
+            color: #8490a5;
+            font-size: 14px;
+        }
+
+        .login-link a {
+            color: #3159a5;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        @media(max-width: 480px) {
+            .register-card {
+                padding: 30px 22px;
+            }
+        }
+    </style>
+
+    <div class="register-wrapper">
+        <div class="register-card">
+
+            <div class="register-icon">
+                <i class="bi bi-person-plus-fill"></i>
+            </div>
+
+            <h1>Créer un compte</h1>
+            <p class="subtitle">
+                Rejoignez notre plateforme et créez votre espace étudiant
+            </p>
+
+            {{ form_start(registrationForm) }}
+
+            {{ form_errors(registrationForm) }}
+
+            {% for field in registrationForm %}
+                <div class="mb-3">
+                    {{ form_label(field) }}
+                    {{ form_widget(field) }}
+                    {{ form_errors(field) }}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-register">
+                <i class="bi bi-person-check-fill me-2"></i>
+                Créer mon compte
+            </button>
+
+            {{ form_end(registrationForm) }}
+
+            <div class="login-link">
+                Déjà un compte ?
+                <a href="{{ path('app_login') }}">
+                    Se connecter
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+{% endblock %}

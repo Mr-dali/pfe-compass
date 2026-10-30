@@ -1,0 +1,143 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérification Email | PFE Compass{% endblock %}
+
+{% block body %}
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .verify-wrapper {
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 15px;
+        }
+
+        .verify-card {
+            width: 100%;
+            max-width: 500px;
+            padding: 45px 40px;
+            background: #fff;
+            border-radius: 22px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        .verify-icon {
+            width: 90px;
+            height: 90px;
+            background: #e8efff;
+            color: #3159a5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            margin: 0 auto 25px;
+        }
+
+        .verify-card h1 {
+            color: #172b4d;
+            font-size: 27px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .verify-card .description {
+            color: #8490a5;
+            font-size: 15px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .btn-verify {
+            display: inline-block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #3159a5, #4779d4);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            transition: 0.3s;
+        }
+
+        .btn-verify:hover {
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(49,89,165,0.3);
+        }
+
+        .expiry-info {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f3f6fc;
+            border-radius: 10px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .brand {
+            margin-top: 30px;
+            color: #8490a5;
+            font-size: 13px;
+        }
+
+        .brand strong {
+            color: #3159a5;
+        }
+
+        @media(max-width: 480px) {
+            .verify-card {
+                padding: 35px 22px;
+            }
+        }
+    </style>
+
+    <div class="verify-wrapper">
+        <div class="verify-card">
+
+            <div class="verify-icon">
+                <i class="bi bi-envelope-check-fill"></i>
+            </div>
+
+            <h1>Vérifiez votre adresse e-mail</h1>
+
+            <p class="description">
+                Bienvenue sur <strong>PFE Compass</strong> !
+                Pour finaliser la création de votre compte étudiant,
+                veuillez confirmer votre adresse e-mail en cliquant
+                sur le bouton ci-dessous.
+            </p>
+
+            <a href="{{ signedUrl }}" class="btn-verify">
+                <i class="bi bi-check-circle me-2"></i>
+                Confirmer mon adresse e-mail
+            </a>
+
+            <div class="expiry-info">
+                <i class="bi bi-clock-history me-2"></i>
+                Ce lien expire dans
+                <strong>
+                    {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle') }}
+                </strong>.
+            </div>
+
+            <div class="brand">
+                Propulsé par <strong>PFE Compass</strong>
+                <br>
+                Votre avenir académique commence ici.
+            </div>
+
+        </div>
+    </div>
+
+{% endblock %}

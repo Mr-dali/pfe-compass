@@ -151,15 +151,13 @@ Add full CRUD for Student — a User subclass with a Track relationship, most fi
 
 ---
 
-### ✓ Step 7: Design upgrade — global stylesheet, base template, dashboard, login
-Upgrade the entire application design to match the landing page's modern, clean aesthetic.
-- Create global design system in `assets/styles/app.css` with CSS variables, components
-- Redesign `base.html.twig` — modern navbar, organized admin dropdown, flash messages, footer
-- Redesign `home/index.html.twig` — stat cards, data cards, info cards, empty states
-- Redesign `security/login.html.twig` — match landing page style
-- Update all list pages with modern card-based layout
-- Update all form pages with clean input styling
-- Update all detail/show pages with info cards
+### ! Step 7: Design upgrade — global stylesheet, base template, dashboard, login
+**REVERTED** — User requested to reset to the original design. All design system changes were reverted.
+- Reverted `assets/styles/app.css` to original minimal styles
+- Reverted `base.html.twig` to original navbar and layout
+- Reverted `home/index.html.twig` to original dashboard design
+- Reverted `security/login.html.twig` to original login page
+- Reverted all list pages to original inline styles
 
 ---
 
@@ -182,34 +180,11 @@ Upgrade the entire application design to match the landing page's modern, clean 
 
 ---
 
-### ✓ Step 30: Design upgrade — remaining list pages
-Convert all remaining list pages to use the global design system (remove inline styles, use global CSS classes).
-- `academic_supervisor/index.html.twig`
-- `company_supervisor/index.html.twig`
-- `offer/index.html.twig` (admin list)
-- `convention/index.html.twig` (admin list)
-- `milestone/index.html.twig` (admin list)
-- `application/index.html.twig`
-- `risk_score/index.html.twig`
-- `defense/` templates (rooms, availabilities, list)
-- `notification/index.html.twig`
-- `admin/user/index.html.twig`
+### ! Step 30: Design upgrade — remaining list pages
+**REVERTED** — All list pages restored to original design with inline styles.
 
-### * Step 31: Design upgrade — remaining form/show pages
-Convert all remaining form and show pages to use the global design system.
-- `academic_supervisor/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `company_supervisor/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `offer/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `convention/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `milestone/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `deliverable/_form.html.twig`, `new.html.twig`, `edit.html.twig`
-- `pfe_subject/show.html.twig`
-- `company/show.html.twig`
-- `track/show.html.twig`
-- `academic_supervisor/show.html.twig`
-- `company_supervisor/show.html.twig`
-- `risk_score/show.html.twig`
-- `defense/` templates
+### x Step 31: Design upgrade — remaining form/show pages
+**CANCELED** — Design upgrade no longer needed; original design restored.
 
 ### Step 32: Polish & final cleanup
 Final polish of the application:

@@ -1,18 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}Soutenances{% endblock %}
 {% block body %}
-<style>
-    body { background: #f0f4fa; }
-    .page-header { background: linear-gradient(135deg, #101c36, #182d50, #263f69); color: white; padding: 40px 0 50px; margin-top: -1px; }
-    .page-header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
-    .page-header p { color: rgba(255,255,255,0.7); font-size: 1.1rem; margin: 0; }
-    .data-card { background: white; border-radius: 16px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 24px; }
-    .table-modern { width: 100%; border-collapse: separate; border-spacing: 0; }
-    .table-modern thead th { background: #f8faff; color: #344563; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 16px; border-bottom: 2px solid #e8efff; }
-    .table-modern tbody td { padding: 14px 16px; border-bottom: 1px solid #f0f4fa; vertical-align: middle; color: #344563; }
-    .table-modern tbody tr:hover { background: #f8faff; }
-</style>
-
 <div class="page-header">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
@@ -23,7 +11,7 @@
             <div class="d-flex gap-2">
                 <form method="post" action="{{ path('app_defense_schedule') }}" style="display:inline;">
                     <input type="hidden" name="_token" value="{{ csrf_token('schedule') }}">
-                    <button type="submit" class="btn btn-light"><i class="bi bi-calendar-check"></i> Planifier automatiquement</button>
+                    <button type="submit" class="btn btn-outline-light"><i class="bi bi-calendar-check"></i> Planifier</button>
                 </form>
                 <a href="{{ path('app_defense_room_index') }}" class="btn btn-outline-light"><i class="bi bi-door-open"></i> Salles</a>
                 <a href="{{ path('app_defense_availability_index') }}" class="btn btn-outline-light"><i class="bi bi-clock"></i> Disponibilités</a>
@@ -32,21 +20,21 @@
     </div>
 </div>
 
-<div class="container py-4">
+<div class="container mb-5">
     <div class="data-card">
         {% if defenses is empty %}
-            <div class="text-center py-5">
-                <i class="bi bi-calendar-x" style="font-size:3rem; color:#8490a5;"></i>
-                <h5 class="mt-3">Aucune soutenance planifiée</h5>
-                <p class="text-muted">Configurez les salles et disponibilités, puis lancez la planification automatique.</p>
+            <div class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                <h5>Aucune soutenance planifiée</h5>
+                <p>Configurez les salles et disponibilités, puis lancez la planification automatique.</p>
                 <div class="d-flex gap-2 justify-content-center mt-3">
-                    <a href="{{ path('app_defense_room_new') }}" class="btn btn-outline-primary"><i class="bi bi-plus"></i> Ajouter une salle</a>
-                    <a href="{{ path('app_defense_availability_new') }}" class="btn btn-outline-primary"><i class="bi bi-plus"></i> Ajouter une disponibilité</a>
+                    <a href="{{ path('app_defense_room_new') }}" class="btn btn-primary"><i class="bi bi-plus"></i> Ajouter une salle</a>
+                    <a href="{{ path('app_defense_availability_new') }}" class="btn btn-primary"><i class="bi bi-plus"></i> Ajouter une disponibilité</a>
                 </div>
             </div>
         {% else %}
             <div class="table-responsive">
-                <table class="table-modern">
+                <table class="table table-modern mb-0">
                     <thead>
                         <tr>
                             <th>Sujet PFE</th>
@@ -67,16 +55,15 @@
                             <td>{{ defense.defenseRoom.name }}</td>
                             <td>
                                 {% for member in defense.juryMembers %}
-                                <span class="badge bg-light text-dark me-1">{{ member.fullName }}</span>
+                                <span class="badge-status badge-count me-1">{{ member.fullName }}</span>
                                 {% endfor %}
                             </td>
-                            <td><span class="badge {{ defense.statusBadgeClass }}">{{ defense.statusLabel }}</span></td>
+                            <td><span class="badge-status {{ defense.statusBadgeClass }}">{{ defense.statusLabel }}</span></td>
                             <td class="text-center">
-                                <a href="{{ path('app_defense_show', {id: defense.id}) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
-                                <form method="post" action="{{ path('app_defense_delete', {id: defense.id}) }}" style="display:inline;">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer cette soutenance ?')"><i class="bi bi-trash"></i></button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a href="{{ path('app_defense_show', {id: defense.id}) }}" class="btn-action btn-action-view"><i class="bi bi-eye"></i></a>
+                                    <button type="button" class="btn-action btn-action-delete" onclick="confirmDelete('{{ path('app_defense_delete', {id: defense.id}) }}', '{{ defense.pfeSubject.title }}')"><i class="bi bi-trash"></i></button>
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
@@ -86,4 +73,23 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(url, name) {
+    if (confirm('Supprimer cette soutenance ?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = '_token';
+        token.value = '{{ csrf_token('delete') }}';
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
 {% endblock %}

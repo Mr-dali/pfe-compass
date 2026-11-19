@@ -3,65 +3,6 @@
 {% block title %}Encadrants Entreprises{% endblock %}
 
 {% block body %}
-<style>
-    body { background: #f0f4fa; }
-    .page-header {
-        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
-        color: white;
-        padding: 35px 0;
-        margin-bottom: 30px;
-    }
-    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
-    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
-    .data-card {
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        overflow: hidden;
-    }
-    .data-card .card-header-custom {
-        padding: 20px 24px;
-        border-bottom: 1px solid #f0f4fa;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .data-card .card-header-custom h5 { margin: 0; font-weight: 700; color: #172b4d; }
-    .table-modern th {
-        background: #f8faff;
-        color: #344563;
-        font-weight: 600;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        border: none;
-        padding: 14px 16px;
-    }
-    .table-modern td {
-        padding: 14px 16px;
-        vertical-align: middle;
-        border-color: #f0f4fa;
-        color: #344563;
-    }
-    .table-modern tbody tr:hover { background: #f8faff; }
-    .badge-active { background: #e6f9f0; color: #22c55e; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
-    .badge-inactive { background: #fee2e2; color: #ef4444; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
-    .btn-view {
-        padding: 6px 14px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 500;
-        border: 1px solid #e8efff;
-        background: #f8faff;
-        color: #3159a5;
-        text-decoration: none;
-        transition: all 0.2s;
-    }
-    .btn-view:hover { background: #e8efff; color: #3159a5; text-decoration: none; }
-    .empty-state { text-align: center; padding: 60px 20px; color: #8490a5; }
-    .empty-state i { font-size: 48px; margin-bottom: 16px; display: block; }
-</style>
-
 <div class="page-header">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
@@ -70,10 +11,10 @@
                 <p>Liste des encadrants côté entreprises</p>
             </div>
             <div class="d-flex gap-2">
-                <a href="{{ path('app_company_supervisor_new') }}" class="btn" style="background:rgba(255,255,255,0.2); color:white; border-radius:10px; font-weight:600; border:1px solid rgba(255,255,255,0.3);">
+                <a href="{{ path('app_company_supervisor_new') }}" class="btn btn-outline-light">
                     <i class="bi bi-plus-circle"></i> Ajouter
                 </a>
-                <a href="{{ path('app_home') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <a href="{{ path('app_home') }}" class="btn btn-light">
                     <i class="bi bi-arrow-left"></i> Retour
                 </a>
             </div>
@@ -104,7 +45,7 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <div style="width:36px;height:36px;border-radius:10px;background:#fff3e0;display:flex;align-items:center;justify-content:center;color:#f59e0b;font-weight:700;font-size:14px;">
+                                <div class="avatar-sm" style="background: var(--warning-bg); color: var(--warning);">
                                     {{ supervisor.firstName|first }}{{ supervisor.lastName|first }}
                                 </div>
                                 <span class="fw-semibold">{{ supervisor.fullName }}</span>
@@ -115,20 +56,20 @@
                         <td>{{ supervisor.jobTitle ?: '—' }}</td>
                         <td>
                             {% if supervisor.active %}
-                                <span class="badge-active">Actif</span>
+                                <span class="badge-status badge-active">Actif</span>
                             {% else %}
-                                <span class="badge-inactive">Inactif</span>
+                                <span class="badge-status badge-inactive">Inactif</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="d-flex gap-1">
-                                <a href="{{ path('app_company_supervisor_show', {id: supervisor.id}) }}" class="btn btn-sm" style="background:#f8faff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px; border:1px solid #e8efff;" title="Voir">
+                                <a href="{{ path('app_company_supervisor_show', {id: supervisor.id}) }}" class="btn-action btn-action-view" title="Voir">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ path('app_company_supervisor_edit', {id: supervisor.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px;" title="Modifier">
+                                <a href="{{ path('app_company_supervisor_edit', {id: supervisor.id}) }}" class="btn-action btn-action-edit" title="Modifier">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#ef4444; border-radius:8px; font-weight:600; padding:5px 12px;" title="Supprimer" onclick="confirmDelete('{{ path('app_company_supervisor_delete', {id: supervisor.id}) }}', '{{ supervisor.fullName }}')">
+                                <button type="button" class="btn-action btn-action-delete" title="Supprimer" onclick="confirmDelete('{{ path('app_company_supervisor_delete', {id: supervisor.id}) }}', '{{ supervisor.fullName }}')">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </div>

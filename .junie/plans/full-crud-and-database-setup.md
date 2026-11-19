@@ -151,7 +151,7 @@ Add full CRUD for Student — a User subclass with a Track relationship, most fi
 
 ---
 
-### * Step 7: Design upgrade — global stylesheet, base template, dashboard, login
+### ✓ Step 7: Design upgrade — global stylesheet, base template, dashboard, login
 Upgrade the entire application design to match the landing page's modern, clean aesthetic.
 - Create global design system in `assets/styles/app.css` with CSS variables, components
 - Redesign `base.html.twig` — modern navbar, organized admin dropdown, flash messages, footer
@@ -160,6 +160,66 @@ Upgrade the entire application design to match the landing page's modern, clean 
 - Update all list pages with modern card-based layout
 - Update all form pages with clean input styling
 - Update all detail/show pages with info cards
+
+---
+
+# Additional Phases (beyond original plan)
+
+### ✓ Step 27: Landing page & route restructure
+- Create public landing page at `/` describing PFE Compass roles and features
+- Move dashboard from `/` to `/home` with ROLE_USER access control
+- Add hero section, role cards, feature highlights, and call-to-action
+
+### ✓ Step 28: Badge color fix & PFE subject index design
+- Fix white/blank badge colors across all templates with vibrant solid colors
+- Rewrite `pfe_subject/index.html.twig` to use global design system
+
+### ✓ Step 29: Bug fixes — Access Denied, form variables, CSRF tokens
+- Fix Access Denied on dashboard PFE detail links for non-admin users
+- Fix "Variable 'form' does not exist" on all edit/new form pages
+- Fix CSRF token error on `/applications` page
+- Company Supervisor can now accept/reject applications
+
+---
+
+### ✓ Step 30: Design upgrade — remaining list pages
+Convert all remaining list pages to use the global design system (remove inline styles, use global CSS classes).
+- `academic_supervisor/index.html.twig`
+- `company_supervisor/index.html.twig`
+- `offer/index.html.twig` (admin list)
+- `convention/index.html.twig` (admin list)
+- `milestone/index.html.twig` (admin list)
+- `application/index.html.twig`
+- `risk_score/index.html.twig`
+- `defense/` templates (rooms, availabilities, list)
+- `notification/index.html.twig`
+- `admin/user/index.html.twig`
+
+### * Step 31: Design upgrade — remaining form/show pages
+Convert all remaining form and show pages to use the global design system.
+- `academic_supervisor/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `company_supervisor/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `offer/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `convention/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `milestone/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `deliverable/_form.html.twig`, `new.html.twig`, `edit.html.twig`
+- `pfe_subject/show.html.twig`
+- `company/show.html.twig`
+- `track/show.html.twig`
+- `academic_supervisor/show.html.twig`
+- `company_supervisor/show.html.twig`
+- `risk_score/show.html.twig`
+- `defense/` templates
+
+### Step 32: Polish & final cleanup
+Final polish of the application:
+- Ensure all pages use consistent design language
+- Fix any remaining inline styles
+- Add proper empty states for all list pages
+- Ensure all flash messages use consistent styling
+- Verify all navigation links work for all roles
+- Test the full PFE lifecycle end-to-end
+- Commit and push final changes
 
 ---
 

@@ -85,44 +85,80 @@ class ApplicationController extends AbstractController
     }
 
     /**
-     * Accept an application
+     * Accept an application — Admin or Company Supervisor for their company's offers
      */
     #[Route('/{id}/accept', name: 'app_application_accept', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function accept(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $user = $this->getUser();
+
+        // Admin can accept any application
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            // Company supervisor can only accept applications for their company's offers
+            if (!$this->isGranted('ROLE_COMPANY_SUPERVISOR')) {
+                $this->addFlash('error', 'Accès non autorisé.');
+                return $this->redirectToRoute('app_application_mine');
+            }
+            $company = $user->getCompany();
+            $offerCompany = $application->getOffer()->getCompany();
+            if ($company !== $offerCompany) {
+                $this->addFlash('error', 'Accès non autorisé.');
+                return $this->redirectToRoute('app_application_company');
+            }
+            $redirectRoute = 'app_application_company';
+        } else {
+            $redirectRoute = 'app_application_index';
+        }
 
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('accept', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute('app_application_index');
+            return $this->redirectToRoute($redirectRoute);
         }
 
         $application->setStatus('Accepted');
         $em->flush();
 
         $this->addFlash('success', 'Candidature acceptée.');
-        return $this->redirectToRoute('app_application_index');
+        return $this->redirectToRoute($redirectRoute);
     }
 
     /**
-     * Reject an application
+     * Reject an application — Admin or Company Supervisor for their company's offers
      */
     #[Route('/{id}/reject', name: 'app_application_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function reject(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $user = $this->getUser();
+
+        // Admin can reject any application
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            // Company supervisor can only reject applications for their company's offers
+            if (!$this->isGranted('ROLE_COMPANY_SUPERVISOR')) {
+                $this->addFlash('error', 'Accès non autorisé.');
+                return $this->redirectToRoute('app_application_mine');
+            }
+            $company = $user->getCompany();
+            $offerCompany = $application->getOffer()->getCompany();
+            if ($company !== $offerCompany) {
+                $this->addFlash('error', 'Accès non autorisé.');
+                return $this->redirectToRoute('app_application_company');
+            }
+            $redirectRoute = 'app_application_company';
+        } else {
+            $redirectRoute = 'app_application_index';
+        }
 
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('reject', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute('app_application_index');
+            return $this->redirectToRoute($redirectRoute);
         }
 
         $application->setStatus('Rejected');
         $em->flush();
 
         $this->addFlash('success', 'Candidature refusée.');
-        return $this->redirectToRoute('app_application_index');
+        return $this->redirectToRoute($redirectRoute);
     }
 }

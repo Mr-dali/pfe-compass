@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class HomeController extends AbstractController
 {
-    #[Route('/', name: 'app_home')]
+    #[Route('/home', name: 'app_home')]
     public function index(
         StudentRepository $students,
         AcademicSupervisorRepository $academics,
@@ -34,6 +34,7 @@ class HomeController extends AbstractController
         TrackRepository $tracks,
         UserRepository $users
     ): Response {
+        $this->denyAccessUnlessGranted('ROLE_USER');
         $user = $this->getUser();
         $role = $user->getRoles();
 

@@ -130,7 +130,7 @@
             </div>
 
             <h1>Bienvenue !</h1>
-            <p class="subtitle">Connectez-vous à votre espace étudiant</p>
+            <p class="subtitle">Connectez-vous à votre espace Compass</p>
 
             {% if error %}
                 <div class="alert alert-danger rounded-3">
@@ -196,6 +196,10 @@
             </form>
 
             <div class="register-link">
+                <a href="{{ path('app_landing') }}">
+                    <i class="bi bi-arrow-left"></i> Retour à l'accueil
+                </a>
+                <span class="mx-2">|</span>
                 Pas encore de compte ?
                 <a href="{{ path('app_register') }}">
                     Créer un compte étudiant

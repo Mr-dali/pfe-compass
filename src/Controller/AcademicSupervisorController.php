@@ -57,6 +57,9 @@ class AcademicSupervisorController extends AbstractController
                 $academic->setPassword($passwordHasher->hashPassword($academic, $plainPassword));
             }
 
+            $academic->setRoles(['ROLE_ACADEMIC_SUPERVISOR']);
+            $academic->setIsVerified(true);
+
             $em->persist($academic);
             $em->flush();
 

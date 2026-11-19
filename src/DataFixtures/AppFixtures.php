@@ -45,6 +45,7 @@ class AppFixtures extends Fixture
             ->setFirstName('Karim')
             ->setLastName('Encadrant')
             ->setDepartment('Informatique')
+            ->setRoles(['ROLE_ACADEMIC_SUPERVISOR'])
             ->setIsVerified(true);
 
         $etudiant = (new Student())
@@ -53,6 +54,7 @@ class AppFixtures extends Fixture
             ->setLastName('Étudiante')
             ->setStudentNumber('E2026001')
             ->setTrack($track)
+            ->setRoles(['ROLE_STUDENT'])
             ->setIsVerified(true);
 
         foreach ([$admin, $responsable, $encadrant, $etudiant] as $user) {
@@ -89,6 +91,7 @@ class AppFixtures extends Fixture
             ->setLastName('Superviseur')
             ->setCompany($company1)
             ->setJobTitle('Chef de projet IT')
+            ->setRoles(['ROLE_COMPANY_SUPERVISOR'])
             ->setIsVerified(true);
         $companySupervisor->setPassword($this->hasher->hashPassword($companySupervisor, 'Password123!'));
         $om->persist($companySupervisor);

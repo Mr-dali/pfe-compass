@@ -57,6 +57,9 @@ class CompanySupervisorController extends AbstractController
                 $supervisor->setPassword($passwordHasher->hashPassword($supervisor, $plainPassword));
             }
 
+            $supervisor->setRoles(['ROLE_COMPANY_SUPERVISOR']);
+            $supervisor->setIsVerified(true);
+
             $em->persist($supervisor);
             $em->flush();
 

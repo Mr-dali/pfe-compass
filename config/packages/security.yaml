@@ -28,7 +28,7 @@ security:
     access_control:
         - { path: ^/(login|register|verify|reset-password), roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: [ROLE_ADMIN, ROLE_ADMINISTRATION] }
-        - { path: ^/, roles: ROLE_USER }
+        - { path: ^/, roles: [ROLE_USER, ROLE_STUDENT, ROLE_ACADEMIC_SUPERVISOR, ROLE_COMPANY_SUPERVISOR] }
 
 when@test:
     security:

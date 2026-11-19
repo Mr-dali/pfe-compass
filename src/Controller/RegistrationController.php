@@ -40,6 +40,7 @@ class RegistrationController extends AbstractController
             $student->setPassword(
                 $hasher->hashPassword($student, $form->get('plainPassword')->getData())
             );
+            $student->setRoles(['ROLE_STUDENT']);
             $em->persist($student);
             $em->flush();
 

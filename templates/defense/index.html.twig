@@ -61,7 +61,7 @@
                     <tbody>
                         {% for defense in defenses %}
                         <tr>
-                            <td><strong>{{ defense.pfeSubject.title|u.truncate(40) }}</strong></td>
+                            <td><strong>{{ defense.pfeSubject.title|length > 40 ? defense.pfeSubject.title|slice(0, 40) ~ '...' : defense.pfeSubject.title }}</strong></td>
                             <td>{{ defense.student ? defense.student.fullName : '—' }}</td>
                             <td>{{ defense.defenseDate|date('d/m/Y H:i') }}</td>
                             <td>{{ defense.defenseRoom.name }}</td>

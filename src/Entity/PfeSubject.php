@@ -41,11 +41,11 @@ class PfeSubject
     #[ORM\JoinColumn(nullable: false)]
     private ?Student $student = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'pfeSubjects')]
     #[ORM\JoinColumn(nullable: true)]
     private ?AcademicSupervisor $academicSupervisor = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'pfeSubjects')]
     #[ORM\JoinColumn(nullable: true)]
     private ?CompanySupervisor $companySupervisor = null;
 

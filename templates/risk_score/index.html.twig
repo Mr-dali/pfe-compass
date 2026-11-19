@@ -196,7 +196,7 @@
                             </td>
                             <td>
                                 {% if score.pfeSubject %}
-                                    <a href="{{ path('app_pfe_show', {id: score.pfeSubject.id}) }}">{{ score.pfeSubject.title|u.truncate(40) }}</a>
+                                    <a href="{{ path('app_pfe_show', {id: score.pfeSubject.id}) }}">{{ score.pfeSubject.title|length > 40 ? score.pfeSubject.title|slice(0, 40) ~ '...' : score.pfeSubject.title }}</a>
                                 {% else %}
                                     <span class="text-muted">Aucun sujet</span>
                                 {% endif %}

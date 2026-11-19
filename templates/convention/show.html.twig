@@ -190,19 +190,19 @@
                 <h5 class="mb-3 mt-4"><i class="bi bi-chat-left-text"></i> Commentaires</h5>
                 {% if convention.companyComments %}
                 <div class="info-card mb-2">
-                    <h6><i class="bi bi-building"></i> Entreprise — {{ convention.companyValidatedAt|date('d/m/Y H:i') if convention.companyValidatedAt }}</h6>
+                    <h6><i class="bi bi-building"></i> Entreprise — {% if convention.companyValidatedAt %}{{ convention.companyValidatedAt|date('d/m/Y H:i') }}{% endif %}</h6>
                     <p class="mb-0 text-muted">{{ convention.companyComments }}</p>
                 </div>
                 {% endif %}
                 {% if convention.academicComments %}
                 <div class="info-card mb-2">
-                    <h6><i class="bi bi-mortarboard"></i> Encadrant académique — {{ convention.academicValidatedAt|date('d/m/Y H:i') if convention.academicValidatedAt }}</h6>
+                    <h6><i class="bi bi-mortarboard"></i> Encadrant académique — {% if convention.academicValidatedAt %}{{ convention.academicValidatedAt|date('d/m/Y H:i') }}{% endif %}</h6>
                     <p class="mb-0 text-muted">{{ convention.academicComments }}</p>
                 </div>
                 {% endif %}
                 {% if convention.adminComments %}
                 <div class="info-card mb-2">
-                    <h6><i class="bi bi-shield-lock"></i> Administration — {{ convention.adminValidatedAt|date('d/m/Y H:i') if convention.adminValidatedAt }}</h6>
+                    <h6><i class="bi bi-shield-lock"></i> Administration — {% if convention.adminValidatedAt %}{{ convention.adminValidatedAt|date('d/m/Y H:i') }}{% endif %}</h6>
                     <p class="mb-0 text-muted">{{ convention.adminComments }}</p>
                 </div>
                 {% endif %}

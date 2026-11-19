@@ -83,6 +83,9 @@ class StudentController extends AbstractController
                 $student->setPassword($passwordHasher->hashPassword($student, $plainPassword));
             }
 
+            $student->setRoles(['ROLE_STUDENT']);
+            $student->setIsVerified(true);
+
             $em->persist($student);
             $em->flush();
 

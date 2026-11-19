@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Convention;
 use App\Form\ConventionType;
 use App\Repository\ConventionRepository;
+use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -155,7 +156,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/company-validate', name: 'app_convention_company_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function companyValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow): Response
+    public function companyValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
@@ -171,6 +172,11 @@ class ConventionController extends AbstractController
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
 
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Validée par l\'entreprise', $convention->getId());
+        }
+
         $this->addFlash('success', 'Convention validée par l\'entreprise.');
         return $this->redirectToRoute('app_convention_my_company');
     }
@@ -180,7 +186,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/company-reject', name: 'app_convention_company_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function companyReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow): Response
+    public function companyReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('reject', $token)) {
@@ -195,6 +201,11 @@ class ConventionController extends AbstractController
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
 
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Rejetée par l\'entreprise', $convention->getId());
+        }
+
         $this->addFlash('warning', 'Convention rejetée par l\'entreprise.');
         return $this->redirectToRoute('app_convention_my_company');
     }
@@ -204,7 +215,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/academic-validate', name: 'app_convention_academic_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ACADEMIC_SUPERVISOR')]
-    public function academicValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow): Response
+    public function academicValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
@@ -220,6 +231,11 @@ class ConventionController extends AbstractController
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
 
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Validée par l\'encadrant académique', $convention->getId());
+        }
+
         $this->addFlash('success', 'Convention validée par l\'encadrant académique.');
         return $this->redirectToRoute('app_convention_my_academic');
     }
@@ -229,7 +245,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/academic-reject', name: 'app_convention_academic_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ACADEMIC_SUPERVISOR')]
-    public function academicReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow): Response
+    public function academicReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('reject', $token)) {
@@ -244,6 +260,11 @@ class ConventionController extends AbstractController
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
 
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Rejetée par l\'encadrant académique', $convention->getId());
+        }
+
         $this->addFlash('warning', 'Convention rejetée par l\'encadrant académique.');
         return $this->redirectToRoute('app_convention_my_academic');
     }
@@ -253,7 +274,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/admin-validate', name: 'app_convention_admin_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function adminValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow): Response
+    public function adminValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
@@ -269,6 +290,11 @@ class ConventionController extends AbstractController
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
 
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Validée par l\'administration', $convention->getId());
+        }
+
         $this->addFlash('success', 'Convention validée par l\'administration.');
         return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
     }
@@ -278,7 +304,7 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/sign', name: 'app_convention_sign', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function sign(Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, Request $request): Response
+    public function sign(Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, Request $request, NotificationService $notifService): Response
     {
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('sign', $token)) {
@@ -290,6 +316,11 @@ class ConventionController extends AbstractController
         $convention->setSignedAt(new \DateTimeImmutable());
         $convention->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
+
+        $student = $convention->getStudent();
+        if ($student) {
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Signée', $convention->getId());
+        }
 
         $this->addFlash('success', 'Convention signée avec succès !');
         return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);

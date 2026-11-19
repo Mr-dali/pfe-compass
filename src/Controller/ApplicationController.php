@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Application;
 use App\Repository\ApplicationRepository;
 use App\Repository\OfferRepository;
+use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -88,7 +89,7 @@ class ApplicationController extends AbstractController
      * Accept an application — Admin or Company Supervisor for their company's offers
      */
     #[Route('/{id}/accept', name: 'app_application_accept', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function accept(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager): Response
+    public function accept(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, NotificationService $notifService): Response
     {
         $user = $this->getUser();
 
@@ -119,6 +120,10 @@ class ApplicationController extends AbstractController
         $application->setStatus('Accepted');
         $em->flush();
 
+        $student = $application->getStudent();
+        $offer = $application->getOffer();
+        $notifService->applicationResult($student, $offer->getTitle(), 'Accepted', $application->getId());
+
         $this->addFlash('success', 'Candidature acceptée.');
         return $this->redirectToRoute($redirectRoute);
     }
@@ -127,7 +132,7 @@ class ApplicationController extends AbstractController
      * Reject an application — Admin or Company Supervisor for their company's offers
      */
     #[Route('/{id}/reject', name: 'app_application_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function reject(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager): Response
+    public function reject(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, NotificationService $notifService): Response
     {
         $user = $this->getUser();
 
@@ -157,6 +162,10 @@ class ApplicationController extends AbstractController
 
         $application->setStatus('Rejected');
         $em->flush();
+
+        $student = $application->getStudent();
+        $offer = $application->getOffer();
+        $notifService->applicationResult($student, $offer->getTitle(), 'Rejected', $application->getId());
 
         $this->addFlash('success', 'Candidature refusée.');
         return $this->redirectToRoute($redirectRoute);

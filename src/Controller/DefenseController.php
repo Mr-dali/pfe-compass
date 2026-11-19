@@ -13,6 +13,7 @@ use App\Repository\DefenseEntityRepository;
 use App\Repository\DefenseRoomRepository;
 use App\Repository\UserRepository;
 use App\Service\DefenseScheduler;
+use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -163,7 +164,7 @@ class DefenseController extends AbstractController
     }
 
     #[Route('/schedule', name: 'app_defense_schedule', methods: ['POST'])]
-    public function schedule(DefenseScheduler $scheduler, Request $request): Response
+    public function schedule(DefenseScheduler $scheduler, Request $request, NotificationService $notifService, DefenseEntityRepository $defenseRepo): Response
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $token = $request->request->get('_token');
@@ -172,6 +173,16 @@ class DefenseController extends AbstractController
             return $this->redirectToRoute('app_defense_index');
         }
         $result = $scheduler->schedule();
+
+        // Send notifications to all jury members for newly scheduled defenses
+        $defenses = $scheduler->getScheduledDefenses();
+        foreach ($defenses as $defense) {
+            $dateStr = $defense->getDefenseDate() ? $defense->getDefenseDate()->format('d/m/Y H:i') : '';
+            foreach ($defense->getJuryMembers() as $juryMember) {
+                $notifService->defenseScheduled($juryMember, $defense->getPfeSubject()->getTitle(), $dateStr, $defense->getId());
+            }
+        }
+
         $this->addFlash('success', "{$result['scheduled']} soutenance(s) planifiée(s), {$result['failed']} échec(s).");
         $this->addFlash('info', implode('<br>', $result['details']));
         return $this->redirectToRoute('app_defense_index');

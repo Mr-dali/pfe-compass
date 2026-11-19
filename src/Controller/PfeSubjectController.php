@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\PfeSubject;
 use App\Form\PfeSubjectType;
 use App\Repository\PfeSubjectRepository;
+use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -47,7 +48,7 @@ class PfeSubjectController extends AbstractController
 
     #[Route('/create', name: 'app_pfe_create', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function create(Request $request, EntityManagerInterface $em): Response
+    public function create(Request $request, EntityManagerInterface $em, NotificationService $notifService): Response
     {
         $pfeSubject = new PfeSubject();
         $form = $this->createForm(PfeSubjectType::class, $pfeSubject);
@@ -56,6 +57,11 @@ class PfeSubjectController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $em->persist($pfeSubject);
             $em->flush();
+
+            $student = $pfeSubject->getStudent();
+            if ($student) {
+                $notifService->pfeAssigned($student, $pfeSubject->getTitle(), $pfeSubject->getId());
+            }
 
             $this->addFlash('success', 'Sujet PFE ajouté avec succès.');
             return $this->redirectToRoute('app_pfe_index');
@@ -80,14 +86,20 @@ class PfeSubjectController extends AbstractController
 
     #[Route('/{id}/update', name: 'app_pfe_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function update(Request $request, PfeSubject $pfeSubject, EntityManagerInterface $em): Response
+    public function update(Request $request, PfeSubject $pfeSubject, EntityManagerInterface $em, NotificationService $notifService): Response
     {
         $form = $this->createForm(PfeSubjectType::class, $pfeSubject);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $oldStatus = $pfeSubject->getStatus();
             $pfeSubject->setUpdatedAt(new \DateTimeImmutable());
             $em->flush();
+
+            $student = $pfeSubject->getStudent();
+            if ($student && $oldStatus !== $pfeSubject->getStatus()) {
+                $notifService->pfeStatusChanged($student, $pfeSubject->getTitle(), $pfeSubject->getStatus(), $pfeSubject->getId());
+            }
 
             $this->addFlash('success', 'Sujet PFE modifié avec succès.');
             return $this->redirectToRoute('app_pfe_show', ['id' => $pfeSubject->getId()]);

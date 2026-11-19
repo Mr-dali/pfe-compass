@@ -174,6 +174,14 @@ class DefenseScheduler
     }
 
     /**
+     * Get the defenses that were just scheduled (called after schedule()).
+     */
+    public function getScheduledDefenses(): array
+    {
+        return $this->defenseRepo->findBy([], ['defenseDate' => 'ASC']);
+    }
+
+    /**
      * Get jury members for a PFE subject.
      */
     private function getJuryMembers(PfeSubject $pfe): array

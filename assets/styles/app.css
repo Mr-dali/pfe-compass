@@ -377,7 +377,8 @@ body {
 }
 
 /* ── Badges ── */
-.badge-status {
+.badge-status, .status-badge {
+    display: inline-block;
     padding: 0.4rem 0.8rem;
     border-radius: 50px;
     font-size: 0.75rem;
@@ -385,29 +386,184 @@ body {
     letter-spacing: 0.3px;
 }
 
+/* ── Custom badge classes (used in templates) ── */
+
 .badge-open, .badge-proposed, .badge-pending {
-    background: rgba(23, 162, 184, 0.1);
-    color: var(--info);
+    background: #cff4fc !important;
+    color: #055160 !important;
 }
 
 .badge-approved, .badge-accepted, .badge-in-progress, .badge-company_validated, .badge-academic_validated, .badge-admin_validated {
-    background: rgba(40, 167, 69, 0.1);
-    color: var(--success);
+    background: #d1fae5 !important;
+    color: #065f46 !important;
 }
 
 .badge-completed, .badge-signed {
-    background: rgba(49, 89, 165, 0.1);
-    color: var(--primary);
+    background: #dbeafe !important;
+    color: #1e40af !important;
 }
 
 .badge-closed, .badge-rejected, .badge-cancelled, .badge-rejected-status {
-    background: rgba(220, 53, 69, 0.1);
-    color: var(--danger);
+    background: #fee2e2 !important;
+    color: #991b1b !important;
 }
 
 .badge-filled, .badge-under-review {
-    background: rgba(255, 193, 7, 0.1);
-    color: #d39e00;
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
+.badge-applied {
+    background: #dbeafe !important;
+    color: #1e40af !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ── Draft badge ── */
+.badge-draft {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ── Submitted badge ── */
+.badge-submitted {
+    background: #cff4fc !important;
+    color: #055160 !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ── Bootstrap-compatible badge overrides ── */
+/* These ensure Bootstrap bg-* classes have proper contrast on our design */
+.badge-status.bg-success, .status-badge.bg-success {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+}
+
+.badge-status.bg-warning, .status-badge.bg-warning {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
+.badge-status.bg-primary, .status-badge.bg-primary {
+    background: #dbeafe !important;
+    color: #1e40af !important;
+}
+
+.badge-status.bg-danger, .status-badge.bg-danger {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+}
+
+.badge-status.bg-info, .status-badge.bg-info {
+    background: #cff4fc !important;
+    color: #055160 !important;
+}
+
+.badge-status.bg-secondary, .status-badge.bg-secondary {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+}
+
+.badge-status.bg-dark, .status-badge.bg-dark {
+    background: #1e293b !important;
+    color: #ffffff !important;
+}
+
+/* ── Active/Inactive badges ── */
+.badge-active {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-inactive {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ── Role badges ── */
+.badge-role {
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-student {
+    background: #dbeafe !important;
+    color: #1e40af !important;
+}
+
+.badge-academic {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+}
+
+.badge-company {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
+.badge-admin {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+}
+
+/* ── Verified badge ── */
+.badge-verified {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-not-verified {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ── Risk level badges ── */
+.badge-low {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+}
+
+.badge-medium {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
+.badge-high {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+}
+
+.badge-critical {
+    background: #1e293b !important;
+    color: #ffffff !important;
 }
 
 /* ── Form Styling ── */

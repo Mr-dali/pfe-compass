@@ -69,10 +69,15 @@ class PfeSubject
     #[ORM\OneToMany(targetEntity: Milestone::class, mappedBy: 'pfeSubject', orphanRemoval: true)]
     private Collection $milestones;
 
+    /** @var Collection<int, DefenseEntity> */
+    #[ORM\OneToMany(targetEntity: DefenseEntity::class, mappedBy: 'pfeSubject', orphanRemoval: true)]
+    private Collection $defenses;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->milestones = new ArrayCollection();
+        $this->defenses = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }

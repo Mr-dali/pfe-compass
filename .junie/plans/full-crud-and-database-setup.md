@@ -206,3 +206,21 @@ Create RiskScoreController with admin actions: index (list all risk scores sorte
 
 ### ✓ Step 19: Dashboard integration & navigation
 Add risk score stats to admin dashboard (at-risk count, average score). Add "Score de risque" link to admin dropdown. Show risk score badge on student list page. Add risk visualization (gauge/bar) on student detail view.
+
+---
+# Phase 5: Defense Scheduling (from Cahier des Charges)
+
+### Overview
+Build the "Defense Scheduling" module (Module F from the spec, BF-24 through BF-29): constraint-based defense planning with juries, rooms, availabilities, and a greedy heuristic algorithm for conflict-free scheduling.
+
+### ✓ Step 20: Defense entities, repositories, and migration
+Create DefenseRoom entity (name, capacity, building), DefenseAvailability entity (user, date, startTime, endTime), and Jury entity (pfeSubject, defenseDate, defenseRoom, juryMembers collection). Create repositories. Run migration.
+
+### ✓ Step 21: Defense scheduling algorithm & service
+Create DefenseScheduler service with greedy heuristic: sort defenses by fewest common availability slots first, then assign room + time slot avoiding conflicts on juries and rooms.
+
+### ✓ Step 22: Defense CRUD for Admin
+Create DefenseRoomType, DefenseAvailabilityType forms. DefenseController with full CRUD for rooms, availability management, and scheduling trigger. Create styled templates.
+
+### ✓ Step 23: Dashboard integration & navigation
+Add defense links to admin nav. Add defense stats to dashboard. Show scheduled defenses on admin panel with conflict detection.

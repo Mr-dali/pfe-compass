@@ -1,11 +1,7 @@
-{% extends 'base.html.twig' %}
+{% extends 'academic_supervisor/_form.html.twig' %}
 
 {% block title %}Modifier l'encadrant académique{% endblock %}
 
-{% block body %}
-{% include 'academic_supervisor/_form.html.twig' with {
-    form_title: 'Modifier l\'encadrant académique',
-    form_subtitle: 'Modifier les informations de l\'encadrant',
-    submit_text: 'Enregistrer'
-} only %}
-{% endblock %}
+{% block form_title %}Modifier l'encadrant académique{% endblock %}
+{% block form_subtitle %}Modifier les informations de l'encadrant{% endblock %}
+{% block submit_text %}Enregistrer{% endblock %}

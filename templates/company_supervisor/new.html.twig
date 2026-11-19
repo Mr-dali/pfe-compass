@@ -1,11 +1,7 @@
-{% extends 'base.html.twig' %}
+{% extends 'company_supervisor/_form.html.twig' %}
 
 {% block title %}Nouvel encadrant entreprise{% endblock %}
 
-{% block body %}
-{% include 'company_supervisor/_form.html.twig' with {
-    form_title: 'Nouvel encadrant entreprise',
-    form_subtitle: 'Ajouter un nouvel encadrant entreprise',
-    submit_text: 'Ajouter'
-} only %}
-{% endblock %}
+{% block form_title %}Nouvel encadrant entreprise{% endblock %}
+{% block form_subtitle %}Ajouter un nouvel encadrant entreprise{% endblock %}
+{% block submit_text %}Ajouter{% endblock %}

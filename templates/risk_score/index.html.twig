@@ -1,0 +1,234 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Score de risque{% endblock %}
+
+{% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 40px 0 50px;
+        margin-top: -1px;
+    }
+    .page-header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+    .page-header p { color: rgba(255,255,255,0.7); font-size: 1.1rem; margin: 0; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        margin-bottom: 24px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        text-align: center;
+        border: none;
+    }
+    .stat-card .stat-value { font-size: 2rem; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+    .stat-card .stat-label { color: #8490a5; font-size: 13px; font-weight: 500; }
+    .icon-green { color: #22c55e; }
+    .icon-orange { color: #f59e0b; }
+    .icon-red { color: #ef4444; }
+    .icon-dark { color: #1a1a2e; }
+    .icon-blue { color: #3159a5; }
+    .table-modern { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .table-modern thead th {
+        background: #f8faff;
+        color: #344563;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 16px;
+        border-bottom: 2px solid #e8efff;
+    }
+    .table-modern thead th:first-child { border-radius: 12px 0 0 0; }
+    .table-modern thead th:last-child { border-radius: 0 12px 0 0; }
+    .table-modern tbody td {
+        padding: 14px 16px;
+        border-bottom: 1px solid #f0f4fa;
+        vertical-align: middle;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8faff; }
+    .risk-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e8efff;
+        overflow: hidden;
+        min-width: 100px;
+    }
+    .risk-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s;
+    }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+    .btn-primary-custom:hover { background: linear-gradient(135deg, #263f69, #182d50); color: white; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-shield-exclamation"></i> Score de risque</h1>
+                <p>Analyse automatisée du risque pour chaque étudiant</p>
+            </div>
+            <div>
+                <form method="post" action="{{ path('app_risk_recalculate') }}" style="display:inline;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('recalculate') }}">
+                    <button type="submit" class="btn btn-light">
+                        <i class="bi bi-arrow-clockwise"></i> Recalculer tous les scores
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value icon-blue">{{ stats.total }}</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value icon-green">{{ stats.low }}</div>
+                <div class="stat-label">Faible</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value icon-orange">{{ stats.medium }}</div>
+                <div class="stat-label">Moyen</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value icon-red">{{ stats.high }}</div>
+                <div class="stat-label">Élevé</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value icon-dark">{{ stats.critical }}</div>
+                <div class="stat-label">Critique</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value" style="color: #9333ea;">{{ stats.average }}</div>
+                <div class="stat-label">Moyenne</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="data-card">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Filtrer par niveau</label>
+                <select class="form-select" onchange="window.location.href=this.value">
+                    <option value="{{ path('app_risk_index') }}" {% if not riskLevel %}selected{% endif %}>Tous les niveaux</option>
+                    <option value="{{ path('app_risk_index') ~ '?riskLevel=Low' }}" {% if riskLevel == 'Low' %}selected{% endif %}>Faible</option>
+                    <option value="{{ path('app_risk_index') ~ '?riskLevel=Medium' }}" {% if riskLevel == 'Medium' %}selected{% endif %}>Moyen</option>
+                    <option value="{{ path('app_risk_index') ~ '?riskLevel=High' }}" {% if riskLevel == 'High' %}selected{% endif %}>Élevé</option>
+                    <option value="{{ path('app_risk_index') ~ '?riskLevel=Critical' }}" {% if riskLevel == 'Critical' %}selected{% endif %}>Critique</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Seuil d'alerte</label>
+                <select class="form-select" onchange="window.location.href='{{ path('app_risk_index') }}?threshold=' + this.value">
+                    <option value="25" {% if threshold == 25 %}selected{% endif %}>25 (Faible+)</option>
+                    <option value="50" {% if threshold == 50 %}selected{% endif %}>50 (Moyen+)</option>
+                    <option value="75" {% if threshold == 75 %}selected{% endif %}>75 (Élevé+)</option>
+                </select>
+            </div>
+            <div class="col-md-6 text-end">
+                <span class="text-muted">{{ scores|length }} résultat{{ scores|length > 1 ? 's' }} trouvé{{ scores|length > 1 ? 's' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="data-card">
+        {% if scores is empty %}
+            <div class="text-center py-5">
+                <i class="bi bi-shield-check" style="font-size:3rem; color:#22c55e;"></i>
+                <h5 class="mt-3">Aucun score de risque</h5>
+                <p class="text-muted">Cliquez sur "Recalculer tous les scores" pour générer les scores.</p>
+            </div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead>
+                        <tr>
+                            <th>Étudiant</th>
+                            <th>Sujet PFE</th>
+                            <th>Score</th>
+                            <th>Niveau</th>
+                            <th>Barre de risque</th>
+                            <th>Dernier calcul</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for score in scores %}
+                        <tr>
+                            <td>
+                                <strong>{{ score.student.fullName }}</strong><br>
+                                <small class="text-muted">{{ score.student.email }}</small>
+                            </td>
+                            <td>
+                                {% if score.pfeSubject %}
+                                    <a href="{{ path('app_pfe_show', {id: score.pfeSubject.id}) }}">{{ score.pfeSubject.title|u.truncate(40) }}</a>
+                                {% else %}
+                                    <span class="text-muted">Aucun sujet</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="fw-bold" style="font-size:1.2rem; color: {{ score.scoreColor }};">{{ score.score }}</span>
+                                <span class="text-muted">/100</span>
+                            </td>
+                            <td>
+                                <span class="badge {{ score.riskLevelBadgeClass }}">
+                                    <i class="bi {{ score.riskLevelIcon }}"></i> {{ score.riskLevelLabel }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="risk-bar">
+                                    <div class="risk-bar-fill" style="width: {{ score.score }}%; background: {{ score.scoreColor }};"></div>
+                                </div>
+                            </td>
+                            <td>
+                                <small>{{ score.lastCalculatedAt|date('d/m/Y H:i') }}</small>
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ path('app_risk_show', {id: score.id}) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> Détails
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

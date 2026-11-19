@@ -107,6 +107,7 @@
                         <th>E-mail</th>
                         <th>Filière</th>
                         <th>Niveau</th>
+                        <th>Score risque</th>
                         <th>Statut</th>
                         <th style="width:180px;">Actions</th>
                     </tr>
@@ -130,6 +131,16 @@
                             </span>
                         </td>
                         <td>{{ student.level }}</td>
+                        <td>
+                            {% set riskScore = riskScores[student.id] ?? null %}
+                            {% if riskScore %}
+                                <span class="badge {{ riskScore.riskLevelBadgeClass }}" style="font-size:13px;">
+                                    <i class="bi {{ riskScore.riskLevelIcon }}"></i> {{ riskScore.score }}/100
+                                </span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
                         <td>
                             {% if student.active %}
                                 <span class="badge-role badge-active">Actif</span>

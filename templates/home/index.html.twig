@@ -382,6 +382,10 @@
                     <i class="bi bi-flag"></i>
                     Gérer les jalons
                 </a>
+                <a class="quick-action-btn" href="{{ path('app_risk_index') }}">
+                    <i class="bi bi-shield-exclamation"></i>
+                    Score de risque
+                </a>
                 <a class="quick-action-btn" href="{{ path('admin_user_index') }}">
                     <i class="bi bi-people"></i>
                     Gérer les utilisateurs
@@ -421,6 +425,18 @@
                     <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
                         <span class="text-muted">Jalons en retard</span>
                         <span class="fw-bold" style="color:#ef4444;">{{ stats.milestonesOverdue }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
+                        <span class="text-muted">Scores calculés</span>
+                        <span class="fw-bold" style="color:#3159a5;">{{ stats.riskScores }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
+                        <span class="text-muted">Étudiants à risque</span>
+                        <span class="fw-bold" style="color:#ef4444;">{{ stats.riskAtRisk }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
+                        <span class="text-muted">Score moyen</span>
+                        <span class="fw-bold" style="color:#9333ea;">{{ stats.riskAverage }}</span>
                     </div>
                 </div>
             </div>

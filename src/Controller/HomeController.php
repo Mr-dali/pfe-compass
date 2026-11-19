@@ -12,6 +12,7 @@ use App\Repository\CompanySupervisorRepository;
 use App\Repository\ConventionRepository;
 use App\Repository\MilestoneRepository;
 use App\Repository\PfeSubjectRepository;
+use App\Repository\RiskScoreRepository;
 use App\Repository\TrackRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ class HomeController extends AbstractController
         PfeSubjectRepository $pfeSubjects,
         ConventionRepository $conventions,
         MilestoneRepository $milestones,
+        RiskScoreRepository $riskScores,
         TrackRepository $tracks,
         UserRepository $users
     ): Response {
@@ -82,6 +84,9 @@ class HomeController extends AbstractController
                 'milestonesOverdue' => count($milestones->findOverdue()),
                 'tracks' => $tracks->count([]),
                 'users' => $users->count([]),
+                'riskScores' => $riskScores->count([]),
+                'riskAtRisk' => $riskScores->countAtRisk(50),
+                'riskAverage' => round($riskScores->getAverageScore(), 1),
             ],
             'isStudent' => $isStudent,
             'isAcademic' => $isAcademic,

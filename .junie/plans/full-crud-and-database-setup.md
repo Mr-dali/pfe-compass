@@ -188,3 +188,21 @@ Create views for Company Supervisor (validate/reject draft conventions), Academi
 
 ### ✓ Step 15: Navigation and dashboard updates
 Add convention links to navigation for all roles. Add convention stats to dashboard (total, signed, pending).
+
+---
+# Phase 4: Risk Scoring Engine (from Cahier des Charges)
+
+### Overview
+Build the "Risk Scoring Engine" module (Module E from the spec, BF-20 through BF-22): automated risk scoring (0-100) based on weighted rules, risk factor display, and alert system for at-risk students.
+
+### ✓ Step 16: RiskScore entity, repository, and migration
+Create the RiskScore entity with fields: student (ManyToOne), pfeSubject (ManyToOne), score (0-100), riskLevel (Low/Medium/High/Critical), riskFactors (JSON array of factor names), lastCalculatedAt, createdAt, updatedAt. Create RiskScoreRepository with findAtRisk, findByRiskLevel, getAverageScore methods. Run migration.
+
+### ✓ Step 17: RiskCalculator service
+Create RiskCalculator service with weighted rules: milestone delays (30%), inactivity periods (25%), rejected milestones (20%), deliverable gaps (15%), unanswered comments (10%). Each factor produces a sub-score and description. The service calculates the total risk score and determines risk level.
+
+### ✓ Step 18: RiskScore CRUD for Admin
+Create RiskScoreController with admin actions: index (list all risk scores sorted by score desc), show (detail view with factor breakdown), recalculate (trigger recalculation for all students), and export (CSV export of risk data). Create styled templates matching the design language.
+
+### ✓ Step 19: Dashboard integration & navigation
+Add risk score stats to admin dashboard (at-risk count, average score). Add "Score de risque" link to admin dropdown. Show risk score badge on student list page. Add risk visualization (gauge/bar) on student detail view.

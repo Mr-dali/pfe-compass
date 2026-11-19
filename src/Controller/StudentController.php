@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Student;
 use App\Form\StudentType;
+use App\Repository\RiskScoreRepository;
 use App\Repository\StudentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,10 +31,21 @@ class StudentController extends AbstractController
 
     #[Route('/admin/students', name: 'app_student_index', methods: ['GET'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function index(StudentRepository $students): Response
+    public function index(StudentRepository $students, RiskScoreRepository $riskScores): Response
     {
+        $studentList = $students->findBy([], ['id' => 'DESC']);
+        // Build a map of student_id => latest risk score
+        $riskScoreMap = [];
+        foreach ($studentList as $student) {
+            $score = $riskScores->findLatestByStudent($student);
+            if ($score) {
+                $riskScoreMap[$student->getId()] = $score;
+            }
+        }
+
         return $this->render('student/index.html.twig', [
-            'students' => $students->findBy([], ['id' => 'DESC']),
+            'students' => $studentList,
+            'riskScores' => $riskScoreMap,
         ]);
     }
 

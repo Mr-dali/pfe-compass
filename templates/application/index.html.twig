@@ -183,6 +183,9 @@
 
 {% block scripts %}
 <script>
+const csrfTokenAccept = '{{ csrf_token('accept') }}';
+const csrfTokenReject = '{{ csrf_token('reject') }}';
+
 function confirmAction(url, action) {
     if (confirm('Êtes-vous sûr de vouloir ' + action + ' cette candidature ?')) {
         const form = document.createElement('form');
@@ -191,7 +194,7 @@ function confirmAction(url, action) {
         const token = document.createElement('input');
         token.type = 'hidden';
         token.name = 'token';
-        token.value = '{{ csrf_token(action) }}';
+        token.value = action === 'accepter' ? csrfTokenAccept : csrfTokenReject;
         form.appendChild(token);
         document.body.appendChild(form);
         form.submit();

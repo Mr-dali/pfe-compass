@@ -28,7 +28,8 @@ security:
                 max_attempts: 5
 
     access_control:
-        - { path: ^/(login|register|verify|reset-password), roles: PUBLIC_ACCESS }
+        - { path: ^$/, roles: PUBLIC_ACCESS }
+        - { path: ^/(login|register|verify|reset-password|home), roles: PUBLIC_ACCESS }
         - { path: ^/admin/pfe/my-pfe, roles: [ROLE_USER, ROLE_STUDENT, ROLE_ACADEMIC_SUPERVISOR, ROLE_COMPANY_SUPERVISOR] }
         - { path: ^/admin, roles: [ROLE_ADMIN, ROLE_ADMINISTRATION] }
         - { path: ^/, roles: ROLE_USER }

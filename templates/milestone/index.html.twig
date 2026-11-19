@@ -3,108 +3,86 @@
 {% block title %}Jalons PFE{% endblock %}
 
 {% block body %}
-<div class="page-header">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h1><i class="bi bi-flag"></i> Jalons PFE</h1>
-                <p>Gérer les jalons de suivi des projets de fin d'études</p>
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="data-card">
+                <div class="page-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1">Jalons PFE</h2>
+                            <p class="mb-0 text-white-50">Gérer les jalons de suivi des projets de fin d'études</p>
+                        </div>
+                        <a href="{{ path('app_milestone_new') }}" class="btn btn-light">
+                            <i class="bi bi-plus-lg me-1"></i> Ajouter un jalon
+                        </a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-modern">
+                        <thead>
+                            <tr>
+                                <th>Titre</th>
+                                <th>Type</th>
+                                <th>Sujet PFE</th>
+                                <th>Étudiant</th>
+                                <th>Échéance</th>
+                                <th>Statut</th>
+                                <th>Livrables</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for milestone in milestones %}
+                            <tr>
+                                <td><strong>{{ milestone.title }}</strong></td>
+                                <td>{{ milestone.typeLabel }}</td>
+                                <td>{{ milestone.pfeSubject.title }}</td>
+                                <td>{{ milestone.pfeSubject.student.firstName }} {{ milestone.pfeSubject.student.lastName }}</td>
+                                <td>
+                                    {{ milestone.dueDate|date('d/m/Y') }}
+                                    {% if milestone.isOverdue %}
+                                        <span class="badge bg-danger ms-1">En retard</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {{ milestone.statusBadgeClass }}">{{ milestone.statusLabel }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ milestone.deliverables|length }}</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ path('app_milestone_show', {id: milestone.id}) }}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ path('app_milestone_edit', {id: milestone.id}) }}" class="btn btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" title="Supprimer"
+                                                onclick="if(confirm('Supprimer ce jalon ?')) { document.getElementById('delete-form-{{ milestone.id }}').submit(); }">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        <form id="delete-form-{{ milestone.id }}" action="{{ path('app_milestone_delete', {id: milestone.id}) }}" method="post" style="display:none;">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mb-0 mt-2">Aucun jalon trouvé. Commencez par en créer un.</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <a href="{{ path('app_milestone_new') }}" class="btn btn-outline-light">
-                <i class="bi bi-plus-lg"></i> Ajouter un jalon
-            </a>
         </div>
     </div>
 </div>
-
-<div class="container mb-5">
-    <div class="data-card">
-        {% if milestones|length > 0 %}
-        <div class="card-header-custom">
-            <h5>{{ milestones|length }} jalon{{ milestones|length > 1 ? 's' }}</h5>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-modern mb-0">
-                <thead>
-                    <tr>
-                        <th>Titre</th>
-                        <th>Type</th>
-                        <th>Sujet PFE</th>
-                        <th>Étudiant</th>
-                        <th>Échéance</th>
-                        <th>Statut</th>
-                        <th>Livrables</th>
-                        <th style="width:180px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for milestone in milestones %}
-                    <tr>
-                        <td><strong>{{ milestone.title }}</strong></td>
-                        <td>{{ milestone.typeLabel }}</td>
-                        <td>{{ milestone.pfeSubject.title }}</td>
-                        <td>{{ milestone.pfeSubject.student.fullName }}</td>
-                        <td>
-                            {{ milestone.dueDate|date('d/m/Y') }}
-                            {% if milestone.isOverdue %}
-                                <span class="badge-status badge-inactive ms-1">En retard</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span class="badge-status {{ milestone.statusBadgeClass }}">{{ milestone.statusLabel }}</span>
-                        </td>
-                        <td>
-                            <span class="badge-status badge-count">{{ milestone.deliverables|length }}</span>
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a href="{{ path('app_milestone_show', {id: milestone.id}) }}" class="btn-action btn-action-view" title="Voir">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a href="{{ path('app_milestone_edit', {id: milestone.id}) }}" class="btn-action btn-action-edit" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button type="button" class="btn-action btn-action-delete" title="Supprimer"
-                                        onclick="confirmDelete('{{ path('app_milestone_delete', {id: milestone.id}) }}', '{{ milestone.title }}')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="8">
-                            <div class="empty-state">
-                                <i class="bi bi-inbox"></i>
-                                <h5>Aucun jalon trouvé</h5>
-                                <p>Commencez par créer un jalon pour suivre un PFE.</p>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endif %}
-    </div>
-</div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-function confirmDelete(url, name) {
-    if (confirm('Supprimer ce jalon ?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-        const token = document.createElement('input');
-        token.type = 'hidden';
-        token.name = '_token';
-        token.value = '{{ csrf_token('delete') }}';
-        form.appendChild(token);
-        document.body.appendChild(form);
-        form.submit();
-    }
-}
-</script>
 {% endblock %}

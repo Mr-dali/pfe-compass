@@ -1,8 +1,63 @@
-{% extends 'base.html.twig' %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .table-modern { margin-bottom: 0; }
+    .table-modern thead th {
+        background: #f0f4fa;
+        color: #172b4d;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 12px 16px;
+    }
+    .table-modern tbody td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #f0f4fa;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8fafd; }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: white;
+    }
+    .btn-primary-custom:hover {
+        background: linear-gradient(135deg, #263f69, #1a2f4a);
+        color: white;
+    }
+    .btn-action {
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #8490a5;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; }
+</style>
 
-{% block title %}Conventions PFE{% endblock %}
-
-{% block body %}
 <div class="page-header">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
@@ -10,7 +65,7 @@
                 <h1><i class="bi bi-file-earmark-check"></i> Conventions PFE</h1>
                 <p>Gérer les conventions de stage de fin d'études</p>
             </div>
-            <a href="{{ path('app_convention_new') }}" class="btn btn-outline-light">
+            <a href="{{ path('app_convention_new') }}" class="btn btn-primary-custom">
                 <i class="bi bi-plus-lg"></i> Ajouter
             </a>
         </div>
@@ -24,13 +79,13 @@
             <i class="bi bi-inbox"></i>
             <h5>Aucune convention</h5>
             <p>Commencez par créer une convention de PFE.</p>
-            <a href="{{ path('app_convention_new') }}" class="btn btn-primary mt-3">
+            <a href="{{ path('app_convention_new') }}" class="btn btn-primary-custom mt-3">
                 <i class="bi bi-plus-lg"></i> Nouvelle convention
             </a>
         </div>
         {% else %}
         <div class="table-responsive">
-            <table class="table table-modern mb-0">
+            <table class="table table-modern">
                 <thead>
                     <tr>
                         <th>Titre</th>
@@ -54,25 +109,26 @@
                             <span class="text-muted">{{ convention.company.name }}</span>
                         </td>
                         <td>
-                            <span class="badge-status {{ convention.statusBadgeClass }}">{{ convention.statusLabel }}</span>
+                            <span class="badge {{ convention.statusBadgeClass }}">{{ convention.statusLabel }}</span>
                         </td>
                         <td>
                             <small class="text-muted">{{ convention.createdAt|date('d/m/Y') }}</small>
                         </td>
                         <td class="text-end">
-                            <div class="d-flex gap-1 justify-content-end">
-                                <a href="{{ path('app_convention_show', {id: convention.id}) }}" class="btn-action btn-action-view" title="Voir">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                {% if not convention.isSigned() and not convention.isRejected() %}
-                                <a href="{{ path('app_convention_edit', {id: convention.id}) }}" class="btn-action btn-action-edit" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                {% endif %}
-                                <button type="button" class="btn-action btn-action-delete" title="Supprimer" onclick="confirmDelete('{{ path('app_convention_delete', {id: convention.id}) }}', '{{ convention.title }}')">
+                            <a href="{{ path('app_convention_show', {id: convention.id}) }}" class="btn btn-action btn-outline-primary me-1" title="Voir">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not convention.isSigned() and not convention.isRejected() %}
+                            <a href="{{ path('app_convention_edit', {id: convention.id}) }}" class="btn btn-action btn-outline-warning me-1" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                            <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer cette convention ?');">
+                                <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
+                                <button type="submit" class="btn btn-action btn-outline-danger" title="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
-                            </div>
+                            </form>
                         </td>
                     </tr>
                     {% endfor %}
@@ -82,23 +138,3 @@
         {% endif %}
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-function confirmDelete(url, name) {
-    if (confirm('Supprimer cette convention ?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-        const token = document.createElement('input');
-        token.type = 'hidden';
-        token.name = 'token';
-        token.value = '{{ csrf_token('delete') }}';
-        form.appendChild(token);
-        document.body.appendChild(form);
-        form.submit();
-    }
-}
-</script>
-{% endblock %}

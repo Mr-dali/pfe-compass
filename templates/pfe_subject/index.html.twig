@@ -1,24 +1,80 @@
-{% extends 'base.html.twig' %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+        margin-bottom: 24px;
+    }
+    .table-modern {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .table-modern thead th {
+        background: #f0f4fa;
+        color: #172b4d;
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 16px;
+        border: none;
+    }
+    .table-modern thead th:first-child { border-top-left-radius: 12px; }
+    .table-modern thead th:last-child { border-top-right-radius: 12px; }
+    .table-modern tbody td {
+        padding: 14px 16px;
+        border-bottom: 1px solid #f0f4fa;
+        vertical-align: middle;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8fafd; }
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #94a3b8;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; display: block; }
+    .empty-state p { font-size: 16px; margin: 0; }
+</style>
 
-{% block title %}Sujets PFE{% endblock %}
-
-{% block body %}
-<div class="container-app py-4">
-    <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div>
-            <h1 class="mb-1"><i class="bi bi-file-earmark-text me-2"></i>Sujets PFE</h1>
-            <p>Gestion des sujets de Projet de Fin d'Études</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ path('app_pfe_new') }}" class="btn btn-light" style="border-radius:var(--radius-sm); font-weight:600;">
-                <i class="bi bi-plus-circle"></i> Ajouter
-            </a>
-            <a href="{{ path('app_home') }}" class="btn btn-outline-light" style="border-radius:var(--radius-sm); font-weight:600;">
-                <i class="bi bi-arrow-left"></i> Retour
-            </a>
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-file-earmark-text"></i> Sujets PFE</h1>
+                <p>Gestion des sujets de Projet de Fin d'Études</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ path('app_pfe_new') }}" class="btn" style="background:rgba(255,255,255,0.2); color:white; border-radius:10px; font-weight:600; border:1px solid rgba(255,255,255,0.3);">
+                    <i class="bi bi-plus-circle"></i> Ajouter
+                </a>
+                <a href="{{ path('app_home') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
         </div>
     </div>
+</div>
 
+<div class="container mb-5">
     <div class="data-card">
         {% if pfeSubjects is empty %}
         <div class="empty-state">
@@ -29,80 +85,79 @@
             </a>
         </div>
         {% else %}
-        <div class="table-responsive">
-            <table class="table table-modern">
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Titre</th>
-                        <th>Étudiant</th>
-                        <th>Encadrant univ.</th>
-                        <th>Entreprise</th>
-                        <th>Statut</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for pfe in pfeSubjects %}
-                    <tr>
-                        <td><strong>{{ pfe.subjectCode ?: '-' }}</strong></td>
-                        <td>
-                            <div>
-                                <span class="fw-semibold">{{ pfe.title }}</span>
-                                {% if pfe.description %}
-                                <br><small class="text-muted">{{ pfe.description|length > 80 ? pfe.description|slice(0, 80) ~ '...' : pfe.description }}</small>
-                                {% endif %}
-                            </div>
-                        </td>
-                        <td>
-                            {% if pfe.student %}
-                            <div>
-                                <span class="fw-semibold">{{ pfe.student.fullName }}</span>
-                                <br><small class="text-muted">{{ pfe.student.studentNumber }}</small>
-                            </div>
-                            {% else %}
-                            <span class="text-muted">-</span>
+        <table class="table-modern">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Titre</th>
+                    <th>Étudiant</th>
+                    <th>Encadrant univ.</th>
+                    <th>Entreprise</th>
+                    <th>Statut</th>
+                    <th style="width:160px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pfe in pfeSubjects %}
+                <tr>
+                    <td>
+                        <span class="fw-semibold" style="color:#3159a5;">{{ pfe.subjectCode ?: '-' }}</span>
+                    </td>
+                    <td>
+                        <div>
+                            <span class="fw-semibold">{{ pfe.title }}</span>
+                            {% if pfe.description %}
+                            <br><small class="text-muted">{{ pfe.description|length > 80 ? pfe.description|slice(0, 80) ~ '...' : pfe.description }}</small>
                             {% endif %}
-                        </td>
-                        <td>
-                            {% if pfe.academicSupervisor %}
-                            <span class="fw-semibold">{{ pfe.academicSupervisor.fullName }}</span>
-                            {% else %}
-                            <span class="text-muted">-</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if pfe.company %}
-                            <span class="fw-semibold">{{ pfe.company.name }}</span>
-                            {% else %}
-                            <span class="text-muted">-</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span class="badge-status {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn-action btn-action-view" title="Voir">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a href="{{ path('app_pfe_edit', {id: pfe.id}) }}" class="btn-action btn-action-edit" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button class="btn-action btn-action-delete" title="Supprimer" onclick="confirmDelete('{{ path('app_pfe_delete', {id: pfe.id}) }}', '{{ pfe.title }}')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if pfe.student %}
+                        <div>
+                            <span class="fw-semibold">{{ pfe.student.fullName }}</span>
+                            <br><small class="text-muted">{{ pfe.student.studentNumber }}</small>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if pfe.academicSupervisor %}
+                        <span class="fw-semibold">{{ pfe.academicSupervisor.fullName }}</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if pfe.company %}
+                        <span class="fw-semibold">{{ pfe.company.name }}</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px;" title="Voir">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ path('app_pfe_edit', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px;" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#ef4444; border-radius:8px; font-weight:600; padding:5px 12px;" title="Supprimer" onclick="confirmDelete('{{ path('app_pfe_delete', {id: pfe.id}) }}', '{{ pfe.title }}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
         {% endif %}
     </div>
 </div>
-{% endblock %}
 
 {% block scripts %}
 <script>

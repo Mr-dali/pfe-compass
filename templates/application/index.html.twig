@@ -3,6 +3,61 @@
 {% block title %}Candidatures{% endblock %}
 
 {% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        overflow: hidden;
+    }
+    .data-card .card-header-custom {
+        padding: 20px 24px;
+        border-bottom: 1px solid #f0f4fa;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .data-card .card-header-custom h5 { margin: 0; font-weight: 700; color: #172b4d; }
+    .table-modern th {
+        background: #f8faff;
+        color: #344563;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 14px 16px;
+    }
+    .table-modern td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #f0f4fa;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8faff; }
+    .badge-pending { background: #fff3e0; color: #f59e0b; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-accepted { background: #e6f9f0; color: #22c55e; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-rejected { background: #fee2e2; color: #ef4444; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #8490a5; }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; display: block; }
+    .filter-bar {
+        background: white;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+</style>
+
 <div class="page-header">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
@@ -10,7 +65,7 @@
                 <h1><i class="bi bi-envelope-paper"></i> Candidatures</h1>
                 <p>Gestion des candidatures aux offres de PFE</p>
             </div>
-            <a href="{{ path('app_home') }}" class="btn btn-light">
+            <a href="{{ path('app_home') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
                 <i class="bi bi-arrow-left"></i> Retour
             </a>
         </div>
@@ -18,25 +73,23 @@
 </div>
 
 <div class="container mb-5">
-    <div class="data-card mb-4">
-        <div class="p-3">
-            <form method="GET" action="{{ is_granted('ROLE_COMPANY_SUPERVISOR') ? path('app_application_company') : path('app_application_index') }}" class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">Filtrer par statut</label>
-                    <select name="status" class="form-select">
-                        <option value="">Toutes les candidatures</option>
-                        <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>En attente</option>
-                        <option value="Accepted" {% if status == 'Accepted' %}selected{% endif %}>Acceptées</option>
-                        <option value="Rejected" {% if status == 'Rejected' %}selected{% endif %}>Refusées</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-funnel"></i> Filtrer
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div class="filter-bar">
+        <form method="GET" action="{{ is_granted('ROLE_COMPANY_SUPERVISOR') ? path('app_application_company') : path('app_application_index') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Filtrer par statut</label>
+                <select name="status" class="form-select" style="border-radius:10px; border:1px solid #e0e7f1;">
+                    <option value="">Toutes les candidatures</option>
+                    <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>En attente</option>
+                    <option value="Accepted" {% if status == 'Accepted' %}selected{% endif %}>Acceptées</option>
+                    <option value="Rejected" {% if status == 'Rejected' %}selected{% endif %}>Refusées</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn w-100" style="background:#3159a5; color:white; border-radius:10px; font-weight:600;">
+                    <i class="bi bi-funnel"></i> Filtrer
+                </button>
+            </div>
+        </form>
     </div>
 
     <div class="data-card">
@@ -52,7 +105,7 @@
                         <th>Offre</th>
                         <th>Date</th>
                         <th>Statut</th>
-                        <th style="width:200px;">Actions</th>
+                        <th style="width:180px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,7 +113,7 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <div class="avatar-sm" style="background: var(--primary-bg); color: var(--primary);">
+                                <div style="width:36px;height:36px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;color:#3159a5;font-weight:700;font-size:14px;">
                                     {{ app.student.firstName|first }}{{ app.student.lastName|first }}
                                 </div>
                                 <div>
@@ -76,24 +129,24 @@
                         <td>{{ app.createdAt|date('d/m/Y H:i') }}</td>
                         <td>
                             {% if app.status == 'Pending' %}
-                                <span class="badge-status badge-pending"><i class="bi bi-clock"></i> En attente</span>
+                                <span class="badge-pending"><i class="bi bi-clock"></i> En attente</span>
                             {% elseif app.status == 'Accepted' %}
-                                <span class="badge-status badge-active"><i class="bi bi-check-circle"></i> Acceptée</span>
+                                <span class="badge-accepted"><i class="bi bi-check-circle"></i> Acceptée</span>
                             {% else %}
-                                <span class="badge-status badge-inactive"><i class="bi bi-x-circle"></i> Refusée</span>
+                                <span class="badge-rejected"><i class="bi bi-x-circle"></i> Refusée</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="d-flex gap-1">
                                 {% if app.status == 'Pending' %}
-                                    <button type="button" class="btn-action btn-action-edit" title="Accepter" onclick="confirmAction('{{ path('app_application_accept', {id: app.id}) }}', 'accepter')">
+                                    <button type="button" class="btn btn-sm" style="background:#e6f9f0; color:#22c55e; border-radius:8px; font-weight:600; padding:5px 12px;" title="Accepter" onclick="confirmAction('{{ path('app_application_accept', {id: app.id}) }}', 'accepter')">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
-                                    <button type="button" class="btn-action btn-action-delete" title="Refuser" onclick="confirmAction('{{ path('app_application_reject', {id: app.id}) }}', 'refuser')">
+                                    <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#ef4444; border-radius:8px; font-weight:600; padding:5px 12px;" title="Refuser" onclick="confirmAction('{{ path('app_application_reject', {id: app.id}) }}', 'refuser')">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                 {% endif %}
-                                <button type="button" class="btn-action btn-action-view" title="Motivation" onclick="showMotivation('{{ app.motivation|e('js') }}')">
+                                <button type="button" class="btn btn-sm" style="background:#f8faff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px; border:1px solid #e8efff;" title="Motivation" onclick="showMotivation('{{ app.motivation|e('js') }}')">
                                     <i class="bi bi-eye"></i>
                                 </button>
                             </div>
@@ -115,13 +168,13 @@
 
 <div class="modal fade" id="motivationModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content" style="border-radius: var(--radius-lg);">
-            <div class="modal-header" style="background: var(--bg-secondary); border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+        <div class="modal-content" style="border-radius:16px;">
+            <div class="modal-header" style="background:#f8faff; border-radius:16px 16px 0 0;">
                 <h5 class="modal-title fw-bold">Lettre de motivation</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" style="max-height:400px; overflow-y:auto;">
-                <p id="motivationText" style="white-space:pre-line; color: var(--text-secondary); line-height:1.8;"></p>
+                <p id="motivationText" style="white-space:pre-line; color:#344563; line-height:1.8;"></p>
             </div>
         </div>
     </div>

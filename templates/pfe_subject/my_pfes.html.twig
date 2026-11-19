@@ -1,0 +1,93 @@
+{# My PFE subjects list for non-admin users #}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+        margin-bottom: 24px;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .pfe-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 24px;
+        margin-bottom: 16px;
+        border-left: 4px solid #e0e7f1;
+        transition: transform 0.2s;
+    }
+    .pfe-card:hover { transform: translateY(-2px); }
+    .pfe-card h5 { font-weight: 700; color: #172b4d; margin-bottom: 12px; }
+    .pfe-meta { font-size: 13px; color: #6b7c93; margin-bottom: 8px; }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6b7c93;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; color: #c0c8d4; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-file-earmark-text"></i> Mes sujets PFE</h1>
+        <p>Liste de vos sujets PFE assignés</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    {% if pfeSubjects|length > 0 %}
+        {% for pfe in pfeSubjects %}
+        <div class="pfe-card" style="border-left-color: {{ pfe.status == 'In Progress' ? '#3b82f6' : pfe.status == 'Completed' ? '#16a34a' : pfe.status == 'Under Review' ? '#f59e0b' : pfe.status == 'Proposed' ? '#8b5cf6' : '#6b7c93' }}">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5>
+                        <a href="{{ path('app_pfe_my_show', {id: pfe.id}) }}" class="text-decoration-none text-dark">
+                            {{ pfe.title }}
+                        </a>
+                    </h5>
+                    <div class="pfe-meta">
+                        <i class="bi bi-hash"></i> {{ pfe.subjectCode ?: '—' }}
+                        {% if pfe.student %}
+                        <span class="ms-3"><i class="bi bi-person"></i> {{ pfe.student.fullName }}</span>
+                        {% endif %}
+                        {% if pfe.company %}
+                        <span class="ms-3"><i class="bi bi-building"></i> {{ pfe.company.name }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="pfe-meta">
+                        {% if pfe.startDate %}<i class="bi bi-calendar"></i> {{ pfe.startDate|date('d/m/Y') }}{% endif %}
+                        {% if pfe.endDate %} → {{ pfe.endDate|date('d/m/Y') }}{% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="status-badge {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="data-card">
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h5>Aucun sujet PFE assigné</h5>
+                <p>Vous n'avez pas encore de sujet PFE assigné.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>

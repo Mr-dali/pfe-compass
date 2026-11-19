@@ -115,4 +115,49 @@ class PfeSubjectController extends AbstractController
         $this->addFlash('success', 'Sujet PFE supprimé avec succès.');
         return $this->redirectToRoute('app_pfe_index');
     }
+
+    #[Route('/my-pfes', name: 'app_pfe_my', methods: ['GET'])]
+    public function myPfes(PfeSubjectRepository $repo): Response
+    {
+        $user = $this->getUser();
+        $pfeSubjects = [];
+
+        if ($user instanceof \App\Entity\Student) {
+            $pfeSubjects = $repo->findBy(['student' => $user], ['id' => 'DESC']);
+        } elseif ($user instanceof \App\Entity\AcademicSupervisor) {
+            $pfeSubjects = $repo->findBy(['academicSupervisor' => $user], ['id' => 'DESC']);
+        } elseif ($user instanceof \App\Entity\CompanySupervisor) {
+            $pfeSubjects = $repo->findBy(['companySupervisor' => $user], ['id' => 'DESC']);
+        }
+
+        return $this->render('pfe_subject/my_pfes.html.twig', [
+            'pfeSubjects' => $pfeSubjects,
+        ]);
+    }
+
+    #[Route('/my-pfe/{id}', name: 'app_pfe_my_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function myPfeShow(PfeSubject $pfeSubject): Response
+    {
+        $user = $this->getUser();
+
+        // Check access: student sees their own, academic sees their assigned, company supervisor sees their assigned
+        $hasAccess = false;
+        if ($user instanceof \App\Entity\Student && $pfeSubject->getStudent() === $user) {
+            $hasAccess = true;
+        }
+        if ($user instanceof \App\Entity\AcademicSupervisor && $pfeSubject->getAcademicSupervisor() === $user) {
+            $hasAccess = true;
+        }
+        if ($user instanceof \App\Entity\CompanySupervisor && $pfeSubject->getCompanySupervisor() === $user) {
+            $hasAccess = true;
+        }
+
+        if (!$hasAccess) {
+            throw $this->createAccessDeniedException('Vous n\'avez pas accès à ce sujet PFE.');
+        }
+
+        return $this->render('pfe_subject/my_pfe_show.html.twig', [
+            'pfeSubject' => $pfeSubject,
+        ]);
+    }
 }

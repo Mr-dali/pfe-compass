@@ -224,3 +224,18 @@ Create DefenseRoomType, DefenseAvailabilityType forms. DefenseController with fu
 
 ### ✓ Step 23: Dashboard integration & navigation
 Add defense links to admin nav. Add defense stats to dashboard. Show scheduled defenses on admin panel with conflict detection.
+
+---
+# Phase 6: Notifications (from Cahier des Charges)
+
+### Overview
+Build the "Notifications" module (BF-33 from the spec): in-app notification system for status changes, new assignments, and upcoming deadlines across all modules.
+
+### ✓ Step 24: Notification entity, repository, and migration
+Create Notification entity (user, type, title, message, isRead, relatedEntity, relatedId, createdAt). Create NotificationRepository. Run migration.
+
+### ✓ Step 25: Notification service
+Create NotificationService for sending notifications on key events: PFE status change, new assignment, milestone due, defense scheduled, application accepted/rejected.
+
+### ✓ Step 26: Notification UI & integration
+Add notification bell icon in navbar with unread count badge. Create notification dropdown/list page. Add mark as read / mark all as read actions. Integrate notifications into existing controllers.

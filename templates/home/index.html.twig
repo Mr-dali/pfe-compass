@@ -3,347 +3,60 @@
 {% block title %}Tableau de bord{% endblock %}
 
 {% block body %}
-<style>
-    body {
-        background: #f0f4fa;
-    }
-    .dashboard-header {
-        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
-        color: white;
-        padding: 40px 0 50px;
-        margin-top: -1px;
-    }
-    .dashboard-header h1 {
-        font-size: 2rem;
-        font-weight: 700;
-        margin-bottom: 8px;
-    }
-    .dashboard-header p {
-        color: rgba(255,255,255,0.7);
-        font-size: 1.1rem;
-        margin: 0;
-    }
-    .stat-card {
-        background: white;
-        border-radius: 16px;
-        padding: 28px 24px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        transition: transform 0.2s, box-shadow 0.2s;
-        border: none;
-    }
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
-    }
-    .stat-card .icon-wrapper {
-        width: 56px;
-        height: 56px;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
-        margin-bottom: 16px;
-    }
-    .stat-card .stat-value {
-        font-size: 2rem;
-        font-weight: 700;
-        color: #172b4d;
-        line-height: 1;
-        margin-bottom: 6px;
-    }
-    .stat-card .stat-label {
-        color: #8490a5;
-        font-size: 14px;
-        font-weight: 500;
-    }
-    .icon-blue { background: #e8efff; color: #3159a5; }
-    .icon-green { background: #e6f9f0; color: #22c55e; }
-    .icon-purple { background: #f3e8ff; color: #9333ea; }
-    .icon-orange { background: #fff3e0; color: #f59e0b; }
-    .icon-red { background: #fee2e2; color: #ef4444; }
-    .icon-teal { background: #e0f7fa; color: #0d9488; }
-
-    .quick-actions {
-        background: white;
-        border-radius: 16px;
-        padding: 28px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-    }
-    .quick-actions h5 {
-        font-weight: 700;
-        color: #172b4d;
-        margin-bottom: 20px;
-    }
-    .quick-action-btn {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 18px;
-        border-radius: 12px;
-        border: 1px solid #e8efff;
-        background: #f8faff;
-        color: #344563;
-        text-decoration: none;
-        font-weight: 500;
-        transition: all 0.2s;
-        margin-bottom: 10px;
-    }
-    .quick-action-btn:hover {
-        background: #e8efff;
-        color: #3159a5;
-        border-color: #3159a5;
-        text-decoration: none;
-    }
-    .quick-action-btn i {
-        font-size: 20px;
-        width: 24px;
-        text-align: center;
-    }
-
-    .role-section {
-        background: white;
-        border-radius: 16px;
-        padding: 28px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-        margin-bottom: 24px;
-    }
-    .role-section h5 {
-        font-weight: 700;
-        color: #172b4d;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .pfe-card {
-        border: 1px solid #e8efff;
-        border-radius: 12px;
-        padding: 20px;
-        margin-bottom: 16px;
-        background: #f8faff;
-        transition: all 0.2s;
-    }
-    .pfe-card:hover {
-        border-color: #3159a5;
-        box-shadow: 0 2px 12px rgba(49,89,165,0.1);
-    }
-    .pfe-card h6 {
-        font-weight: 700;
-        color: #172b4d;
-        margin-bottom: 10px;
-    }
-    .pfe-card .pfe-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        font-size: 14px;
-        color: #62708b;
-        margin-bottom: 12px;
-    }
-    .pfe-card .pfe-meta i {
-        margin-right: 4px;
-    }
-    .pfe-card .pfe-actions {
-        display: flex;
-        gap: 8px;
-    }
-    .pfe-card .pfe-actions a {
-        font-size: 13px;
-        padding: 4px 12px;
-        border-radius: 8px;
-        font-weight: 600;
-    }
-    .student-card {
-        border: 1px solid #e8efff;
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 12px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        background: #f8faff;
-    }
-    .student-card .avatar {
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, #3159a5, #263f69);
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 700;
-        font-size: 18px;
-        flex-shrink: 0;
-    }
-    .student-card .student-info {
-        flex: 1;
-    }
-    .student-card .student-info h6 {
-        margin: 0;
-        font-weight: 600;
-        color: #172b4d;
-    }
-    .student-card .student-info small {
-        color: #62708b;
-    }
-    .empty-state {
-        text-align: center;
-        padding: 40px 20px;
-        color: #8490a5;
-    }
-    .empty-state i {
-        font-size: 48px;
-        margin-bottom: 16px;
-        opacity: 0.4;
-    }
-    .empty-state p {
-        margin: 0;
-        font-size: 15px;
-    }
-    .progress-bar-custom {
-        height: 8px;
-        border-radius: 4px;
-        background: #e8efff;
-        overflow: hidden;
-        margin-top: 8px;
-    }
-    .progress-bar-custom .fill {
-        height: 100%;
-        border-radius: 4px;
-        background: linear-gradient(135deg, #3159a5, #22c55e);
-    }
-</style>
-
-<div class="dashboard-header">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col">
-                <h1>Bienvenue, {{ app.user.firstName }} 👋</h1>
-                <p>
-                    {% if isAdmin %}
-                        Tableau de bord administrateur
-                    {% elseif isStudent %}
-                        Espace étudiant
-                    {% elseif isAcademic %}
-                        Espace encadrant académique
-                    {% elseif isCompanySupervisor %}
-                        Espace encadrant entreprise
-                    {% else %}
-                        Tableau de bord
-                    {% endif %}
-                </p>
-            </div>
-            <div class="col-auto">
-                <span class="badge bg-light text-dark px-3 py-2" style="font-size:14px;">
-                    <i class="bi bi-calendar3"></i>
-                    {{ 'now'|date('d F Y') }}
-                </span>
-            </div>
+<div class="container-app py-4">
+    {# ── Welcome Header ── #}
+    <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="mb-1">Bienvenue, {{ app.user.firstName }} 👋</h1>
+            <p>
+                {% if isAdmin %}Administration
+                {% elseif isStudent %}Espace étudiant
+                {% elseif isAcademic %}Espace encadrant académique
+                {% elseif isCompanySupervisor %}Espace encadrant entreprise
+                {% else %}Tableau de bord{% endif %}
+            </p>
         </div>
+        <span class="badge bg-light text-dark px-3 py-2" style="font-size:0.85rem;">
+            <i class="bi bi-calendar3 me-1"></i>{{ 'now'|date('d M Y') }}
+        </span>
     </div>
-</div>
 
-<div class="container" style="margin-top: -30px;">
-    <div class="row g-4 mb-4">
-        <div class="col-6 col-lg-4">
+    {# ── Stat Cards ── #}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-blue">
-                    <i class="bi bi-mortarboard"></i>
-                </div>
-                <div class="stat-value">{{ stats.students }}</div>
-                <div class="stat-label">Étudiants</div>
+                <div class="stat-icon primary"><i class="bi bi-mortarboard"></i></div>
+                <div><div class="stat-value">{{ stats.students }}</div><div class="stat-label">Étudiants</div></div>
             </div>
         </div>
-        <div class="col-6 col-lg-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-green">
-                    <i class="bi bi-person-check"></i>
-                </div>
-                <div class="stat-value">{{ stats.academics }}</div>
-                <div class="stat-label">Encadrants Académiques</div>
+                <div class="stat-icon success"><i class="bi bi-person-check"></i></div>
+                <div><div class="stat-value">{{ stats.academics }}</div><div class="stat-label">Encadrants</div></div>
             </div>
         </div>
-        <div class="col-6 col-lg-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-purple">
-                    <i class="bi bi-building"></i>
-                </div>
-                <div class="stat-value">{{ stats.companies }}</div>
-                <div class="stat-label">Entreprises</div>
+                <div class="stat-icon info"><i class="bi bi-building"></i></div>
+                <div><div class="stat-value">{{ stats.companies }}</div><div class="stat-label">Entreprises</div></div>
             </div>
         </div>
-        <div class="col-6 col-lg-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-orange">
-                    <i class="bi bi-briefcase"></i>
-                </div>
-                <div class="stat-value">{{ stats.companySupervisors }}</div>
-                <div class="stat-label">Encadrants Entreprises</div>
+                <div class="stat-icon warning"><i class="bi bi-briefcase"></i></div>
+                <div><div class="stat-value">{{ stats.companySupervisors }}</div><div class="stat-label">Superviseurs</div></div>
             </div>
         </div>
-        <div class="col-6 col-lg-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-teal">
-                    <i class="bi bi-signpost-split"></i>
-                </div>
-                <div class="stat-value">{{ stats.tracks }}</div>
-                <div class="stat-label">Filières</div>
+                <div class="stat-icon primary"><i class="bi bi-file-earmark-text"></i></div>
+                <div><div class="stat-value">{{ stats.pfeSubjects }}</div><div class="stat-label">Sujets PFE</div></div>
             </div>
         </div>
-        <div class="col-6 col-lg-4">
+        <div class="col-6 col-lg-4 col-xl">
             <div class="stat-card">
-                <div class="icon-wrapper icon-red">
-                    <i class="bi bi-people"></i>
-                </div>
-                <div class="stat-value">{{ stats.users }}</div>
-                <div class="stat-label">Utilisateurs</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-4">
-            <div class="stat-card">
-                <div class="icon-wrapper icon-blue">
-                    <i class="bi bi-file-earmark-text"></i>
-                </div>
-                <div class="stat-value">{{ stats.pfeSubjects }}</div>
-                <div class="stat-label">Sujets PFE</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-4">
-            <div class="stat-card">
-                <div class="icon-wrapper icon-orange">
-                    <i class="bi bi-hourglass-split"></i>
-                </div>
-                <div class="stat-value">{{ stats.pfeInProgress }}</div>
-                <div class="stat-label">PFE en cours</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-4">
-            <div class="stat-card">
-                <div class="icon-wrapper icon-green">
-                    <i class="bi bi-check-circle"></i>
-                </div>
-                <div class="stat-value">{{ stats.pfeCompleted }}</div>
-                <div class="stat-label">PFE terminés</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-4">
-            <div class="stat-card">
-                <div class="icon-wrapper icon-blue">
-                    <i class="bi bi-flag"></i>
-                </div>
-                <div class="stat-value">{{ stats.milestones }}</div>
-                <div class="stat-label">Jalons</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-4">
-            <div class="stat-card">
-                <div class="icon-wrapper icon-green">
-                    <i class="bi bi-check2-circle"></i>
-                </div>
-                <div class="stat-value">{{ stats.milestonesCompleted }}</div>
-                <div class="stat-label">Jalons terminés</div>
+                <div class="stat-icon success"><i class="bi bi-flag"></i></div>
+                <div><div class="stat-value">{{ stats.milestones }}</div><div class="stat-label">Jalons</div></div>
             </div>
         </div>
     </div>
@@ -352,91 +65,70 @@
     {% if isAdmin %}
     <div class="row g-4">
         <div class="col-md-6">
-            <div class="quick-actions">
-                <h5><i class="bi bi-lightning"></i> Actions rapides</h5>
-                <a class="quick-action-btn" href="{{ path('app_student_index') }}">
-                    <i class="bi bi-mortarboard"></i>
-                    Gérer les étudiants
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_academic_index') }}">
-                    <i class="bi bi-person-check"></i>
-                    Gérer les encadrants académiques
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_company_index') }}">
-                    <i class="bi bi-building"></i>
-                    Gérer les entreprises
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_company_supervisor_index') }}">
-                    <i class="bi bi-briefcase"></i>
-                    Gérer les encadrants entreprises
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_track_index') }}">
-                    <i class="bi bi-signpost-split"></i>
-                    Gérer les filières
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_pfe_index') }}">
-                    <i class="bi bi-file-earmark-text"></i>
-                    Gérer les sujets PFE
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_milestone_index') }}">
-                    <i class="bi bi-flag"></i>
-                    Gérer les jalons
-                </a>
-                <a class="quick-action-btn" href="{{ path('app_risk_index') }}">
-                    <i class="bi bi-shield-exclamation"></i>
-                    Score de risque
-                </a>
-                <a class="quick-action-btn" href="{{ path('admin_user_index') }}">
-                    <i class="bi bi-people"></i>
-                    Gérer les utilisateurs
-                </a>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-lightning me-2"></i>Actions rapides</div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_student_index') }}">
+                            <i class="bi bi-mortarboard"></i>Étudiants
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_academic_index') }}">
+                            <i class="bi bi-person-check"></i>Encadrants académiques
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_company_index') }}">
+                            <i class="bi bi-building"></i>Entreprises
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_company_supervisor_index') }}">
+                            <i class="bi bi-briefcase"></i>Encadrants entreprises
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_track_index') }}">
+                            <i class="bi bi-diagram-3"></i>Filières
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_pfe_index') }}">
+                            <i class="bi bi-file-earmark-text"></i>Sujets PFE
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_milestone_index') }}">
+                            <i class="bi bi-flag"></i>Jalons
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('app_risk_index') }}">
+                            <i class="bi bi-shield-exclamation"></i>Score de risque
+                        </a>
+                        <a class="btn btn-outline-custom d-flex align-items-center gap-2" href="{{ path('admin_user_index') }}">
+                            <i class="bi bi-people"></i>Utilisateurs
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="col-md-6">
-            <div class="quick-actions">
-                <h5><i class="bi bi-bar-chart"></i> Résumé</h5>
-                <div class="d-flex flex-column gap-3">
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Taux d'activation</span>
-                        <span class="fw-bold" style="color:#22c55e;">
-                            {% if stats.users > 0 %}100{% else %}0{% endif %}%
-                        </span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Filières actives</span>
-                        <span class="fw-bold" style="color:#3159a5;">{{ stats.tracks }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Entreprises partenaires</span>
-                        <span class="fw-bold" style="color:#9333ea;">{{ stats.companies }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">PFE en cours</span>
-                        <span class="fw-bold" style="color:#f59e0b;">{{ stats.pfeInProgress }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">PFE terminés</span>
-                        <span class="fw-bold" style="color:#22c55e;">{{ stats.pfeCompleted }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Jalons totaux</span>
-                        <span class="fw-bold" style="color:#3159a5;">{{ stats.milestones }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Jalons en retard</span>
-                        <span class="fw-bold" style="color:#ef4444;">{{ stats.milestonesOverdue }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Scores calculés</span>
-                        <span class="fw-bold" style="color:#3159a5;">{{ stats.riskScores }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Étudiants à risque</span>
-                        <span class="fw-bold" style="color:#ef4444;">{{ stats.riskAtRisk }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
-                        <span class="text-muted">Score moyen</span>
-                        <span class="fw-bold" style="color:#9333ea;">{{ stats.riskAverage }}</span>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Résumé</div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">Filières actives</span>
+                            <span class="fw-bold">{{ stats.tracks }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">Entreprises</span>
+                            <span class="fw-bold">{{ stats.companies }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">PFE en cours</span>
+                            <span class="fw-bold text-warning">{{ stats.pfeInProgress }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">PFE terminés</span>
+                            <span class="fw-bold text-success">{{ stats.pfeCompleted }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">Jalons en retard</span>
+                            <span class="fw-bold text-danger">{{ stats.milestonesOverdue }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                            <span class="text-muted">Étudiants à risque</span>
+                            <span class="fw-bold text-danger">{{ stats.riskAtRisk }}</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -448,45 +140,31 @@
     {% if isStudent %}
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="role-section">
-                <h5><i class="bi bi-file-earmark-text"></i> Mes sujets PFE</h5>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-file-earmark-text me-2"></i>Mes sujets PFE</div>
+                <div class="card-body">
                 {% if myPfeSubjects is not empty %}
                     {% for pfe in myPfeSubjects %}
-                    <div class="pfe-card">
+                    <div class="p-3 mb-3" style="background:var(--light); border-radius:var(--radius-sm);">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="mb-0">{{ pfe.title }}</h6>
-                            <span class="badge {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
+                            <h6 class="mb-0 fw-bold">{{ pfe.title }}</h6>
+                            <span class="badge-status {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
                         </div>
-                        {% if pfe.subjectCode %}
-                        <div class="pfe-meta">
-                            <span><i class="bi bi-hash"></i> {{ pfe.subjectCode }}</span>
-                        </div>
-                        {% endif %}
-                        <div class="pfe-meta">
-                            {% if pfe.academicSupervisor %}
-                            <span><i class="bi bi-person-check"></i> {{ pfe.academicSupervisor.fullName }}</span>
-                            {% endif %}
-                            {% if pfe.companySupervisor %}
-                            <span><i class="bi bi-briefcase"></i> {{ pfe.companySupervisor.fullName }}</span>
-                            {% endif %}
-                            {% if pfe.company %}
-                            <span><i class="bi bi-building"></i> {{ pfe.company.name }}</span>
-                            {% endif %}
-                            {% if pfe.startDate %}
-                            <span><i class="bi bi-calendar-event"></i> {{ pfe.startDate|date('d M Y') }}</span>
-                            {% endif %}
+                        <div class="d-flex flex-wrap gap-3 text-muted" style="font-size:0.85rem;">
+                            {% if pfe.subjectCode %}<span><i class="bi bi-hash"></i>{{ pfe.subjectCode }}</span>{% endif %}
+                            {% if pfe.academicSupervisor %}<span><i class="bi bi-person-check"></i>{{ pfe.academicSupervisor.fullName }}</span>{% endif %}
+                            {% if pfe.company %}<span><i class="bi bi-building"></i>{{ pfe.company.name }}</span>{% endif %}
+                            {% if pfe.startDate %}<span><i class="bi bi-calendar-event"></i>{{ pfe.startDate|date('d M Y') }}</span>{% endif %}
                         </div>
                         {% if pfe.description %}
-                        <p class="text-muted mb-2" style="font-size:14px;">{{ pfe.description|slice(0, 150) }}{% if pfe.description|length > 150 %}...{% endif %}</p>
+                        <p class="text-muted mb-2 mt-2" style="font-size:0.85rem;">{{ pfe.description|slice(0, 120) }}{% if pfe.description|length > 120 %}...{% endif %}</p>
                         {% endif %}
                         {% if pfe.grade %}
-                        <div class="mt-2">
-                            <span class="fw-bold" style="color:#22c55e;"><i class="bi bi-trophy"></i> Note : {{ pfe.grade }}</span>
-                        </div>
+                        <div class="mt-2"><span class="fw-bold text-success"><i class="bi bi-trophy"></i> Note : {{ pfe.grade }}</span></div>
                         {% endif %}
-                        <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
-                                <i class="bi bi-eye"></i> Voir les détails
+                        <div class="mt-2">
+                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn-action btn-action-view">
+                                <i class="bi bi-eye"></i> Détails
                             </a>
                         </div>
                     </div>
@@ -494,36 +172,35 @@
                 {% else %}
                     <div class="empty-state">
                         <i class="bi bi-inbox"></i>
-                        <p>Aucun sujet PFE assigné pour le moment.</p>
-                        <small class="text-muted">Votre encadrant vous assignera un sujet prochainement.</small>
+                        <h5>Aucun sujet PFE</h5>
+                        <p class="text-muted">Votre encadrant vous assignera un sujet prochainement.</p>
                     </div>
                 {% endif %}
+                </div>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="role-section">
-                <h5><i class="bi bi-info-circle"></i> Mes informations</h5>
-                <div class="d-flex flex-column gap-3">
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Numéro étudiant</small>
-                        <div class="fw-bold" style="color:#172b4d;">{{ app.user.studentNumber }}</div>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-info-circle me-2"></i>Mes informations</div>
+                <div class="card-body">
+                    <div class="info-card mb-3">
+                        <div class="info-label">Numéro étudiant</div>
+                        <div class="info-value">{{ app.user.studentNumber }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Filière</small>
-                        <div class="fw-bold" style="color:#3159a5;">{{ app.user.track ? app.user.track.name : 'Non assignée' }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Filière</div>
+                        <div class="info-value">{{ app.user.track ? app.user.track.name : 'Non assignée' }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Niveau</small>
-                        <div class="fw-bold" style="color:#9333ea;">{{ app.user.level }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Niveau</div>
+                        <div class="info-value">{{ app.user.level }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Sujets assignés</small>
-                        <div class="fw-bold" style="color:#f59e0b;">{{ myPfeSubjects|length }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Sujets assignés</div>
+                        <div class="info-value text-warning">{{ myPfeSubjects|length }}</div>
                     </div>
-                </div>
-                <div class="mt-3">
-                    <a href="{{ path('app_student_profile') }}" class="btn w-100" style="background: linear-gradient(135deg, #3159a5, #263f69); color: white; border-radius:10px; font-weight:600;">
-                        <i class="bi bi-person"></i> Voir mon profil complet
+                    <a href="{{ path('app_student_profile') }}" class="btn btn-primary-custom w-100">
+                        <i class="bi bi-person"></i> Mon profil
                     </a>
                 </div>
             </div>
@@ -535,35 +212,24 @@
     {% if isAcademic %}
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="role-section">
-                <h5><i class="bi bi-file-earmark-text"></i> Mes sujets encadrés</h5>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-file-earmark-text me-2"></i>Mes sujets encadrés</div>
+                <div class="card-body">
                 {% if myPfeSubjects is not empty %}
                     {% for pfe in myPfeSubjects %}
-                    <div class="pfe-card">
+                    <div class="p-3 mb-3" style="background:var(--light); border-radius:var(--radius-sm);">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="mb-0">{{ pfe.title }}</h6>
-                            <span class="badge {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
+                            <h6 class="mb-0 fw-bold">{{ pfe.title }}</h6>
+                            <span class="badge-status {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
                         </div>
-                        <div class="pfe-meta">
-                            {% if pfe.student %}
-                            <span><i class="bi bi-mortarboard"></i> {{ pfe.student.fullName }} ({{ pfe.student.studentNumber }})</span>
-                            {% endif %}
-                            {% if pfe.company %}
-                            <span><i class="bi bi-building"></i> {{ pfe.company.name }}</span>
-                            {% endif %}
-                            {% if pfe.companySupervisor %}
-                            <span><i class="bi bi-briefcase"></i> {{ pfe.companySupervisor.fullName }}</span>
-                            {% endif %}
-                            {% if pfe.startDate %}
-                            <span><i class="bi bi-calendar-event"></i> {{ pfe.startDate|date('d M Y') }}</span>
-                            {% endif %}
+                        <div class="d-flex flex-wrap gap-3 text-muted" style="font-size:0.85rem;">
+                            {% if pfe.student %}<span><i class="bi bi-mortarboard"></i>{{ pfe.student.fullName }}</span>{% endif %}
+                            {% if pfe.company %}<span><i class="bi bi-building"></i>{{ pfe.company.name }}</span>{% endif %}
+                            {% if pfe.startDate %}<span><i class="bi bi-calendar-event"></i>{{ pfe.startDate|date('d M Y') }}</span>{% endif %}
                         </div>
-                        {% if pfe.description %}
-                        <p class="text-muted mb-2" style="font-size:14px;">{{ pfe.description|slice(0, 150) }}{% if pfe.description|length > 150 %}...{% endif %}</p>
-                        {% endif %}
-                        <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
-                                <i class="bi bi-eye"></i> Voir les détails
+                        <div class="mt-2">
+                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn-action btn-action-view">
+                                <i class="bi bi-eye"></i> Détails
                             </a>
                         </div>
                     </div>
@@ -571,44 +237,38 @@
                 {% else %}
                     <div class="empty-state">
                         <i class="bi bi-inbox"></i>
-                        <p>Aucun sujet PFE à encadrer pour le moment.</p>
-                        <small class="text-muted">L'administrateur vous assignera des sujets à encadrer.</small>
+                        <h5>Aucun sujet à encadrer</h5>
+                        <p class="text-muted">L'administrateur vous assignera des sujets.</p>
                     </div>
                 {% endif %}
+                </div>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="role-section">
-                <h5><i class="bi bi-mortarboard"></i> Mes étudiants</h5>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-mortarboard me-2"></i>Mes étudiants</div>
+                <div class="card-body">
                 {% if myStudents is not empty %}
                     {% for student in myStudents %}
-                    <div class="student-card">
-                        <div class="avatar">
-                            {{ student.firstName|slice(0, 1)|upper }}{{ student.lastName|slice(0, 1)|upper }}
+                    <div class="d-flex align-items-center gap-3 p-2 mb-2" style="border-radius:var(--radius-sm);">
+                        <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--primary),var(--accent));color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;flex-shrink:0;">
+                            {{ student.firstName|slice(0,1)|upper }}{{ student.lastName|slice(0,1)|upper }}
                         </div>
-                        <div class="student-info">
-                            <h6>{{ student.fullName }}</h6>
-                            <small><i class="bi bi-hash"></i> {{ student.studentNumber }} · {{ student.track ? student.track.name : 'N/A' }}</small>
+                        <div>
+                            <div class="fw-bold" style="font-size:0.9rem;">{{ student.fullName }}</div>
+                            <small class="text-muted">{{ student.studentNumber }}</small>
                         </div>
                     </div>
                     {% endfor %}
                 {% else %}
-                    <div class="empty-state" style="padding: 20px;">
-                        <i class="bi bi-people" style="font-size: 32px;"></i>
-                        <p>Aucun étudiant assigné.</p>
+                    <div class="empty-state" style="padding:1.5rem;">
+                        <i class="bi bi-people" style="font-size:2rem;"></i>
+                        <p class="text-muted mt-2">Aucun étudiant assigné.</p>
                     </div>
                 {% endif %}
-                <div class="mt-3 p-3" style="background:#f8faff; border-radius:12px;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted">Total étudiants</span>
-                        <span class="fw-bold" style="color:#3159a5;">{{ myStudents|length }}</span>
-                    </div>
+                <div class="mt-3 p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                    <div class="d-flex justify-content-between"><span class="text-muted">Total</span><span class="fw-bold">{{ myStudents|length }}</span></div>
                 </div>
-                <div class="mt-2 p-3" style="background:#f8faff; border-radius:12px;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted">Sujets encadrés</span>
-                        <span class="fw-bold" style="color:#f59e0b;">{{ myPfeSubjects|length }}</span>
-                    </div>
                 </div>
             </div>
         </div>
@@ -619,35 +279,24 @@
     {% if isCompanySupervisor %}
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="role-section">
-                <h5><i class="bi bi-briefcase"></i> Projets de mon entreprise</h5>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-briefcase me-2"></i>Projets de mon entreprise</div>
+                <div class="card-body">
                 {% if myCompanyPfes is not empty %}
                     {% for pfe in myCompanyPfes %}
-                    <div class="pfe-card">
+                    <div class="p-3 mb-3" style="background:var(--light); border-radius:var(--radius-sm);">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="mb-0">{{ pfe.title }}</h6>
-                            <span class="badge {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
+                            <h6 class="mb-0 fw-bold">{{ pfe.title }}</h6>
+                            <span class="badge-status {{ pfe.statusBadgeClass }}">{{ pfe.statusLabel }}</span>
                         </div>
-                        <div class="pfe-meta">
-                            {% if pfe.student %}
-                            <span><i class="bi bi-mortarboard"></i> {{ pfe.student.fullName }} ({{ pfe.student.studentNumber }})</span>
-                            {% endif %}
-                            {% if pfe.academicSupervisor %}
-                            <span><i class="bi bi-person-check"></i> {{ pfe.academicSupervisor.fullName }}</span>
-                            {% endif %}
-                            {% if pfe.company %}
-                            <span><i class="bi bi-building"></i> {{ pfe.company.name }}</span>
-                            {% endif %}
-                            {% if pfe.startDate %}
-                            <span><i class="bi bi-calendar-event"></i> {{ pfe.startDate|date('d M Y') }}</span>
-                            {% endif %}
+                        <div class="d-flex flex-wrap gap-3 text-muted" style="font-size:0.85rem;">
+                            {% if pfe.student %}<span><i class="bi bi-mortarboard"></i>{{ pfe.student.fullName }}</span>{% endif %}
+                            {% if pfe.academicSupervisor %}<span><i class="bi bi-person-check"></i>{{ pfe.academicSupervisor.fullName }}</span>{% endif %}
+                            {% if pfe.startDate %}<span><i class="bi bi-calendar-event"></i>{{ pfe.startDate|date('d M Y') }}</span>{% endif %}
                         </div>
-                        {% if pfe.description %}
-                        <p class="text-muted mb-2" style="font-size:14px;">{{ pfe.description|slice(0, 150) }}{% if pfe.description|length > 150 %}...{% endif %}</p>
-                        {% endif %}
-                        <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
-                                <i class="bi bi-eye"></i> Voir les détails
+                        <div class="mt-2">
+                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn-action btn-action-view">
+                                <i class="bi bi-eye"></i> Détails
                             </a>
                         </div>
                     </div>
@@ -655,50 +304,47 @@
                 {% else %}
                     <div class="empty-state">
                         <i class="bi bi-inbox"></i>
-                        <p>Aucun projet PFE pour votre entreprise.</p>
-                        <small class="text-muted">L'administrateur assignera des projets à votre entreprise.</small>
+                        <h5>Aucun projet</h5>
+                        <p class="text-muted">L'administrateur assignera des projets.</p>
                     </div>
                 {% endif %}
+                </div>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="role-section">
-                <h5><i class="bi bi-building"></i> Mon entreprise</h5>
+            <div class="data-card">
+                <div class="card-header"><i class="bi bi-building me-2"></i>Mon entreprise</div>
+                <div class="card-body">
                 {% if app.user.company %}
-                <div class="d-flex flex-column gap-3">
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Entreprise</small>
-                        <div class="fw-bold" style="color:#172b4d;">{{ app.user.company.name }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Entreprise</div>
+                        <div class="info-value">{{ app.user.company.name }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Secteur</small>
-                        <div class="fw-bold" style="color:#3159a5;">{{ app.user.company.sector ? app.user.company.sector : 'Non spécifié' }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Secteur</div>
+                        <div class="info-value">{{ app.user.company.sector ? app.user.company.sector : 'Non spécifié' }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Ville</small>
-                        <div class="fw-bold" style="color:#9333ea;">{{ app.user.company.city ? app.user.company.city : 'Non spécifiée' }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Ville</div>
+                        <div class="info-value">{{ app.user.company.city ? app.user.company.city : 'Non spécifiée' }}</div>
                     </div>
-                    <div class="p-3" style="background:#f8faff; border-radius:12px;">
-                        <small class="text-muted">Poste</small>
-                        <div class="fw-bold" style="color:#f59e0b;">{{ app.user.jobTitle ? app.user.jobTitle : 'Non spécifié' }}</div>
+                    <div class="info-card mb-3">
+                        <div class="info-label">Poste</div>
+                        <div class="info-value">{{ app.user.jobTitle ? app.user.jobTitle : 'Non spécifié' }}</div>
                     </div>
-                </div>
                 {% else %}
-                <div class="empty-state" style="padding: 20px;">
-                    <i class="bi bi-building" style="font-size: 32px;"></i>
-                    <p>Aucune entreprise associée.</p>
-                </div>
-                {% endif %}
-                <div class="mt-3 p-3" style="background:#f8faff; border-radius:12px;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted">Projets en cours</span>
-                        <span class="fw-bold" style="color:#f59e0b;">{{ myCompanyPfes|length }}</span>
+                    <div class="empty-state" style="padding:1.5rem;">
+                        <i class="bi bi-building" style="font-size:2rem;"></i>
+                        <p class="text-muted mt-2">Aucune entreprise associée.</p>
                     </div>
+                {% endif %}
+                <div class="mt-3 p-3" style="background:var(--light); border-radius:var(--radius-sm);">
+                    <div class="d-flex justify-content-between"><span class="text-muted">Projets</span><span class="fw-bold text-warning">{{ myCompanyPfes|length }}</span></div>
+                </div>
                 </div>
             </div>
         </div>
     </div>
     {% endif %}
-
 </div>
 {% endblock %}

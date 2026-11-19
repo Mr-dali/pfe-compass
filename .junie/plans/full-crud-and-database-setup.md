@@ -151,6 +151,18 @@ Add full CRUD for Student — a User subclass with a Track relationship, most fi
 
 ---
 
+### * Step 7: Design upgrade — global stylesheet, base template, dashboard, login
+Upgrade the entire application design to match the landing page's modern, clean aesthetic.
+- Create global design system in `assets/styles/app.css` with CSS variables, components
+- Redesign `base.html.twig` — modern navbar, organized admin dropdown, flash messages, footer
+- Redesign `home/index.html.twig` — stat cards, data cards, info cards, empty states
+- Redesign `security/login.html.twig` — match landing page style
+- Update all list pages with modern card-based layout
+- Update all form pages with clean input styling
+- Update all detail/show pages with info cards
+
+---
+
 # Phase 1: Offers & Applications (from Cahier des Charges)
 
 ### Overview

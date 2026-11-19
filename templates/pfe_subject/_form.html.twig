@@ -1,0 +1,185 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #172b4d;
+        margin-bottom: 6px;
+    }
+    .form-control {
+        border-radius: 10px;
+        border: 1px solid #e0e7f1;
+        padding: 10px 14px;
+    }
+    .form-control:focus {
+        border-color: #3159a5;
+        box-shadow: 0 0 0 3px rgba(49,89,165,0.15);
+    }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: white;
+    }
+    .btn-primary-custom:hover {
+        background: linear-gradient(135deg, #263f69, #1a2f4a);
+        color: white;
+    }
+    .btn-secondary-custom {
+        background: #f0f4fa;
+        border: 1px solid #e0e7f1;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: #344563;
+    }
+    .btn-secondary-custom:hover {
+        background: #e0e7f1;
+        color: #172b4d;
+    }
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    .form-section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #172b4d;
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e0e7f1;
+    }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-file-earmark-text"></i> {% block form_title %}Nouveau sujet PFE{% endblock %}</h1>
+                <p>{% block form_subtitle %}Ajouter un nouveau sujet de PFE{% endblock %}</p>
+            </div>
+            <a href="{{ path('app_pfe_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="data-card">
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+
+                    <div class="form-section-title"><i class="bi bi-info-circle"></i> Informations générales</div>
+                    <div class="mb-4">
+                        {{ form_label(form.title, 'Titre du PFE', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.title, {'attr': {'class': 'form-control', 'placeholder': "Ex: Développement d'une application web de gestion"}}) }}
+                        {{ form_errors(form.title) }}
+                    </div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.subjectCode, 'Code du sujet', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.subjectCode, {'attr': {'class': 'form-control', 'placeholder': 'Ex: PFE-2024-001'}}) }}
+                            {{ form_errors(form.subjectCode) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.status, 'Statut', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.status, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.status) }}
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.description, 'Description', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.description, {'attr': {'class': 'form-control', 'rows': 5, 'placeholder': 'Description détaillée du sujet...'}}) }}
+                        {{ form_errors(form.description) }}
+                    </div>
+
+                    <div class="form-section-title mt-4"><i class="bi bi-people"></i> Assignations</div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.student, 'Étudiant', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.student, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.student) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.academicSupervisor, 'Encadrant universitaire', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.academicSupervisor, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.academicSupervisor) }}
+                        </div>
+                    </div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.companySupervisor, 'Encadrant entreprise', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.companySupervisor, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.companySupervisor) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.company, 'Entreprise', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.company, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.company) }}
+                        </div>
+                    </div>
+
+                    <div class="form-section-title mt-4"><i class="bi bi-calendar"></i> Dates</div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.startDate, 'Date de début', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.startDate, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.startDate) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.endDate, 'Date de fin', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.endDate, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.endDate) }}
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.defenseDate, 'Date de soutenance', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.defenseDate, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.defenseDate) }}
+                    </div>
+
+                    <div class="form-section-title mt-4"><i class="bi bi-star"></i> Évaluation</div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.grade, 'Note', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.grade, {'attr': {'class': 'form-control', 'placeholder': 'Ex: 18/20'}}) }}
+                            {{ form_errors(form.grade) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.evaluation, 'Évaluation', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.evaluation, {'attr': {'class': 'form-control', 'rows': 4, 'placeholder': 'Commentaires d\'évaluation...'}}) }}
+                            {{ form_errors(form.evaluation) }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary-custom">
+                            <i class="bi bi-check-circle"></i> {% block submit_text %}Ajouter{% endblock %}
+                        </button>
+                        <a href="{{ path('app_pfe_index') }}" class="btn btn-secondary-custom">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>

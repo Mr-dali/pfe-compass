@@ -1,0 +1,103 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #172b4d;
+        margin-bottom: 6px;
+    }
+    .form-control {
+        border-radius: 10px;
+        border: 1px solid #e0e7f1;
+        padding: 10px 14px;
+    }
+    .form-control:focus {
+        border-color: #3159a5;
+        box-shadow: 0 0 0 3px rgba(49,89,165,0.15);
+    }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: white;
+    }
+    .btn-primary-custom:hover {
+        background: linear-gradient(135deg, #263f69, #1a2f4a);
+        color: white;
+    }
+    .btn-secondary-custom {
+        background: #f0f4fa;
+        border: 1px solid #e0e7f1;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: #344563;
+    }
+    .btn-secondary-custom:hover {
+        background: #e0e7f1;
+        color: #172b4d;
+    }
+    .form-error {
+        color: #ef4444;
+        font-size: 13px;
+        margin-top: 4px;
+    }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-signpost-split"></i> {% block form_title %}Nouvelle filière{% endblock %}</h1>
+                <p>{% block form_subtitle %}Ajouter une nouvelle filière{% endblock %}</p>
+            </div>
+            <a href="{{ path('app_track_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                    <div class="mb-4">
+                        {{ form_label(form.name, 'Nom de la filière', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.name, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Génie Informatique'}}) }}
+                        {{ form_errors(form.name) }}
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.code, 'Code', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.code, {'attr': {'class': 'form-control', 'placeholder': 'Ex: GI'}}) }}
+                        {{ form_errors(form.code) }}
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary-custom">
+                            <i class="bi bi-check-circle"></i> {% block submit_text %}Ajouter{% endblock %}
+                        </button>
+                        <a href="{{ path('app_track_index') }}" class="btn btn-secondary-custom">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>

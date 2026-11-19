@@ -1,0 +1,316 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .info-card {
+        background: #f8fafd;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+    .info-card h6 {
+        font-weight: 700;
+        color: #172b4d;
+        margin-bottom: 12px;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #e0e7f1;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #8490a5; font-size: 14px; }
+    .info-value { color: #172b4d; font-weight: 600; font-size: 14px; }
+    .workflow-timeline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 20px 0;
+        flex-wrap: wrap;
+    }
+    .workflow-step {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .workflow-step.completed { background: #d1fae5; color: #065f46; }
+    .workflow-step.current { background: #dbeafe; color: #1e40af; }
+    .workflow-step.pending { background: #f3f4f6; color: #9ca3af; }
+    .workflow-arrow { color: #d1d5db; font-size: 18px; }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: white;
+    }
+    .btn-primary-custom:hover {
+        background: linear-gradient(135deg, #263f69, #1a2f4a);
+        color: white;
+    }
+    .btn-action {
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .danger-zone {
+        border: 2px solid #fecaca;
+        border-radius: 12px;
+        padding: 24px;
+        margin-top: 24px;
+    }
+    .danger-zone h5 { color: #dc2626; margin-bottom: 8px; }
+    .danger-zone p { color: #8490a5; margin-bottom: 16px; }
+    .content-preview {
+        background: #f8fafd;
+        border-radius: 12px;
+        padding: 20px;
+        white-space: pre-wrap;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #344563;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-file-earmark-check"></i> {{ convention.title }}</h1>
+                <p>Détails de la convention de PFE</p>
+            </div>
+            <div>
+                <a href="{{ path('app_convention_index') }}" class="btn btn-light me-2" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+                {% if not convention.isSigned() and not convention.isRejected() %}
+                <a href="{{ path('app_convention_edit', {id: convention.id}) }}" class="btn btn-warning" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-pencil"></i> Modifier
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="data-card mb-4">
+                <h5 class="mb-3"><i class="bi bi-info-circle"></i> Informations générales</h5>
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">Statut</span>
+                        <span class="info-value">
+                            <span class="badge {{ convention.statusBadgeClass }}">{{ convention.statusLabel }}</span>
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Étudiant</span>
+                        <span class="info-value">{{ convention.student.fullName }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Entreprise</span>
+                        <span class="info-value">{{ convention.company.name }}</span>
+                    </div>
+                    {% if convention.academicSupervisor %}
+                    <div class="info-row">
+                        <span class="info-label">Encadrant académique</span>
+                        <span class="info-value">{{ convention.academicSupervisor.fullName }}</span>
+                    </div>
+                    {% endif %}
+                    {% if convention.companySupervisor %}
+                    <div class="info-row">
+                        <span class="info-label">Encadrant entreprise</span>
+                        <span class="info-value">{{ convention.companySupervisor.fullName }}</span>
+                    </div>
+                    {% endif %}
+                    {% if convention.startDate %}
+                    <div class="info-row">
+                        <span class="info-label">Date de début</span>
+                        <span class="info-value">{{ convention.startDate|date('d/m/Y') }}</span>
+                    </div>
+                    {% endif %}
+                    {% if convention.endDate %}
+                    <div class="info-row">
+                        <span class="info-label">Date de fin</span>
+                        <span class="info-value">{{ convention.endDate|date('d/m/Y') }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <h5 class="mb-3 mt-4"><i class="bi bi-diagram-3"></i> Workflow de validation</h5>
+                <div class="workflow-timeline">
+                    <div class="workflow-step {% if convention.workflowPlace in ['company_validated', 'academic_validated', 'admin_validated', 'signed'] %}completed{% else %}current{% endif %}">
+                        <i class="bi bi-1-circle"></i> Brouillon
+                    </div>
+                    <span class="workflow-arrow">→</span>
+                    <div class="workflow-step {% if convention.workflowPlace in ['academic_validated', 'admin_validated', 'signed'] %}completed{% elseif convention.workflowPlace == 'company_validated' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-2-circle"></i> Entreprise
+                    </div>
+                    <span class="workflow-arrow">→</span>
+                    <div class="workflow-step {% if convention.workflowPlace in ['admin_validated', 'signed'] %}completed{% elseif convention.workflowPlace == 'academic_validated' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-3-circle"></i> Académique
+                    </div>
+                    <span class="workflow-arrow">→</span>
+                    <div class="workflow-step {% if convention.workflowPlace == 'signed' %}completed{% elseif convention.workflowPlace == 'admin_validated' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-4-circle"></i> Admin
+                    </div>
+                    <span class="workflow-arrow">→</span>
+                    <div class="workflow-step {% if convention.workflowPlace == 'signed' %}completed{% else %}pending{% endif %}">
+                        <i class="bi bi-5-circle"></i> Signée
+                    </div>
+                </div>
+
+                {% if convention.companyComments or convention.academicComments or convention.adminComments %}
+                <h5 class="mb-3 mt-4"><i class="bi bi-chat-left-text"></i> Commentaires</h5>
+                {% if convention.companyComments %}
+                <div class="info-card mb-2">
+                    <h6><i class="bi bi-building"></i> Entreprise — {{ convention.companyValidatedAt|date('d/m/Y H:i') if convention.companyValidatedAt }}</h6>
+                    <p class="mb-0 text-muted">{{ convention.companyComments }}</p>
+                </div>
+                {% endif %}
+                {% if convention.academicComments %}
+                <div class="info-card mb-2">
+                    <h6><i class="bi bi-mortarboard"></i> Encadrant académique — {{ convention.academicValidatedAt|date('d/m/Y H:i') if convention.academicValidatedAt }}</h6>
+                    <p class="mb-0 text-muted">{{ convention.academicComments }}</p>
+                </div>
+                {% endif %}
+                {% if convention.adminComments %}
+                <div class="info-card mb-2">
+                    <h6><i class="bi bi-shield-lock"></i> Administration — {{ convention.adminValidatedAt|date('d/m/Y H:i') if convention.adminValidatedAt }}</h6>
+                    <p class="mb-0 text-muted">{{ convention.adminComments }}</p>
+                </div>
+                {% endif %}
+                {% endif %}
+
+                <h5 class="mb-3 mt-4"><i class="bi bi-file-text"></i> Contenu de la convention</h5>
+                <div class="content-preview">{{ convention.content }}</div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="data-card mb-4">
+                <h6 class="mb-3"><i class="bi bi-clock-history"></i> Historique</h6>
+                <div class="info-row">
+                    <span class="info-label">Créée le</span>
+                    <span class="info-value">{{ convention.createdAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% if convention.updatedAt %}
+                <div class="info-row">
+                    <span class="info-label">Modifiée le</span>
+                    <span class="info-value">{{ convention.updatedAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% endif %}
+                {% if convention.companyValidatedAt %}
+                <div class="info-row">
+                    <span class="info-label">Validée entreprise</span>
+                    <span class="info-value">{{ convention.companyValidatedAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% endif %}
+                {% if convention.academicValidatedAt %}
+                <div class="info-row">
+                    <span class="info-label">Validée académique</span>
+                    <span class="info-value">{{ convention.academicValidatedAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% endif %}
+                {% if convention.adminValidatedAt %}
+                <div class="info-row">
+                    <span class="info-label">Validée admin</span>
+                    <span class="info-value">{{ convention.adminValidatedAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% endif %}
+                {% if convention.signedAt %}
+                <div class="info-row">
+                    <span class="info-label">Signée le</span>
+                    <span class="info-value">{{ convention.signedAt|date('d/m/Y H:i') }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if convention.workflowPlace == 'academic_validated' %}
+            <div class="data-card mb-4">
+                <h6 class="mb-3"><i class="bi bi-check2-circle"></i> Actions admin</h6>
+                <button type="button" class="btn btn-success w-100 mb-2 btn-action" data-bs-toggle="modal" data-bs-target="#validateModal">
+                    <i class="bi bi-check-lg"></i> Valider
+                </button>
+                <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer cette convention ?');">
+                    <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
+                    <button type="submit" class="btn btn-outline-danger w-100 btn-action">
+                        <i class="bi bi-trash"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+            {% elseif convention.workflowPlace == 'admin_validated' %}
+            <div class="data-card mb-4">
+                <h6 class="mb-3"><i class="bi bi-pen"></i> Action finale</h6>
+                <form action="{{ path('app_convention_sign', {id: convention.id}) }}" method="post">
+                    <input type="hidden" name="token" value="{{ csrf_token('sign') }}">
+                    <button type="submit" class="btn btn-success w-100 btn-action" onclick="return confirm('Signer cette convention ?');">
+                        <i class="bi bi-pen"></i> Signer la convention
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+            <div class="danger-zone">
+                <h5><i class="bi bi-exclamation-triangle"></i> Zone de danger</h5>
+                <p>Supprimer cette convention et toutes ses données associées.</p>
+                <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette convention ? Cette action est irréversible.');">
+                    <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
+                    <button type="submit" class="btn btn-danger w-100 btn-action">
+                        <i class="bi bi-trash"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Validate Modal -->
+<div class="modal fade" id="validateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:16px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #101c36, #182d50); color:white;">
+                <h5 class="modal-title"><i class="bi bi-check2-circle"></i> Valider la convention</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{{ path('app_convention_admin_validate', {id: convention.id}) }}" method="post">
+                    <input type="hidden" name="token" value="{{ csrf_token('validate') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Commentaires (optionnel)</label>
+                        <textarea name="comments" class="form-control" rows="3" placeholder="Ajouter un commentaire..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 btn-action">
+                        <i class="bi bi-check-lg"></i> Valider
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

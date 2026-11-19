@@ -1,0 +1,166 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .table-modern { margin-bottom: 0; }
+    .table-modern thead th {
+        background: #f0f4fa;
+        color: #172b4d;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 12px 16px;
+    }
+    .table-modern tbody td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #f0f4fa;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8fafd; }
+    .btn-action {
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #8490a5;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-file-earmark-check"></i> Conventions de mon entreprise</h1>
+        <p>Valider ou rejeter les conventions de PFE</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="data-card">
+        {% if conventions is empty %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h5>Aucune convention</h5>
+            <p>Aucune convention n'est associée à votre entreprise pour le moment.</p>
+        </div>
+        {% else %}
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Étudiant</th>
+                        <th>Encadrant académique</th>
+                        <th>Statut</th>
+                        <th>Créée le</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for convention in conventions %}
+                    <tr>
+                        <td>
+                            <strong>{{ convention.title }}</strong>
+                        </td>
+                        <td>
+                            <span class="text-muted">{{ convention.student.fullName }}</span>
+                        </td>
+                        <td>
+                            {% if convention.academicSupervisor %}
+                                <span class="text-muted">{{ convention.academicSupervisor.fullName }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ convention.statusBadgeClass }}">{{ convention.statusLabel }}</span>
+                        </td>
+                        <td>
+                            <small class="text-muted">{{ convention.createdAt|date('d/m/Y') }}</small>
+                        </td>
+                        <td class="text-end">
+                            {% if convention.workflowPlace == 'draft' %}
+                            <button type="button" class="btn btn-action btn-success me-1" data-bs-toggle="modal" data-bs-target="#validateModal{{ convention.id }}">
+                                <i class="bi bi-check-lg"></i> Valider
+                            </button>
+                            <button type="button" class="btn btn-action btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ convention.id }}">
+                                <i class="bi bi-x-lg"></i> Rejeter
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Validate Modal -->
+                    {% if convention.workflowPlace == 'draft' %}
+                    <div class="modal fade" id="validateModal{{ convention.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content" style="border-radius:16px;">
+                                <div class="modal-header" style="background: linear-gradient(135deg, #101c36, #182d50); color:white;">
+                                    <h5 class="modal-title"><i class="bi bi-check2-circle"></i> Valider la convention</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form action="{{ path('app_convention_company_validate', {id: convention.id}) }}" method="post">
+                                        <input type="hidden" name="token" value="{{ csrf_token('validate') }}">
+                                        <div class="mb-3">
+                                            <label class="form-label">Commentaires (optionnel)</label>
+                                            <textarea name="comments" class="form-control" rows="3" placeholder="Ajouter un commentaire..."></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-success w-100">
+                                            <i class="bi bi-check-lg"></i> Valider
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reject Modal -->
+                    <div class="modal fade" id="rejectModal{{ convention.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content" style="border-radius:16px;">
+                                <div class="modal-header" style="background: linear-gradient(135deg, #dc2626, #b91c1c); color:white;">
+                                    <h5 class="modal-title"><i class="bi bi-x-circle"></i> Rejeter la convention</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form action="{{ path('app_convention_company_reject', {id: convention.id}) }}" method="post">
+                                        <input type="hidden" name="token" value="{{ csrf_token('reject') }}">
+                                        <div class="mb-3">
+                                            <label class="form-label">Motif du rejet</label>
+                                            <textarea name="comments" class="form-control" rows="3" placeholder="Expliquez le motif du rejet..." required></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-danger w-100">
+                                            <i class="bi bi-x-lg"></i> Rejeter
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>

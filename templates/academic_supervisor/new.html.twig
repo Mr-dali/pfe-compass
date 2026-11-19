@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel encadrant académique{% endblock %}
+
+{% block body %}
+{% include 'academic_supervisor/_form.html.twig' with {
+    form_title: 'Nouvel encadrant académique',
+    form_subtitle: 'Ajouter un nouvel encadrant académique',
+    submit_text: 'Ajouter'
+} only %}
+{% endblock %}

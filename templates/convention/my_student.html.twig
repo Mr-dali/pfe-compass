@@ -1,0 +1,99 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .table-modern { margin-bottom: 0; }
+    .table-modern thead th {
+        background: #f0f4fa;
+        color: #172b4d;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 12px 16px;
+    }
+    .table-modern tbody td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #f0f4fa;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8fafd; }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #8490a5;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-file-earmark-check"></i> Mes conventions</h1>
+        <p>Suivez l'avancement de votre convention de PFE</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="data-card">
+        {% if conventions is empty %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h5>Aucune convention</h5>
+            <p>Aucune convention n'a encore été créée pour vous.</p>
+        </div>
+        {% else %}
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Entreprise</th>
+                        <th>Encadrant académique</th>
+                        <th>Statut</th>
+                        <th>Créée le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for convention in conventions %}
+                    <tr>
+                        <td>
+                            <strong>{{ convention.title }}</strong>
+                        </td>
+                        <td>
+                            <span class="text-muted">{{ convention.company.name }}</span>
+                        </td>
+                        <td>
+                            {% if convention.academicSupervisor %}
+                                <span class="text-muted">{{ convention.academicSupervisor.fullName }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ convention.statusBadgeClass }}">{{ convention.statusLabel }}</span>
+                        </td>
+                        <td>
+                            <small class="text-muted">{{ convention.createdAt|date('d/m/Y') }}</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>

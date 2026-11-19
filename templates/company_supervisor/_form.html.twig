@@ -1,0 +1,132 @@
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #172b4d;
+        margin-bottom: 6px;
+    }
+    .form-control {
+        border-radius: 10px;
+        border: 1px solid #e0e7f1;
+        padding: 10px 14px;
+    }
+    .form-control:focus {
+        border-color: #3159a5;
+        box-shadow: 0 0 0 3px rgba(49,89,165,0.15);
+    }
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #3159a5, #263f69);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: white;
+    }
+    .btn-primary-custom:hover {
+        background: linear-gradient(135deg, #263f69, #1a2f4a);
+        color: white;
+    }
+    .btn-secondary-custom {
+        background: #f0f4fa;
+        border: 1px solid #e0e7f1;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 600;
+        color: #344563;
+    }
+    .btn-secondary-custom:hover {
+        background: #e0e7f1;
+        color: #172b4d;
+    }
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-briefcase"></i> {% block form_title %}Nouvel encadrant{% endblock %}</h1>
+                <p>{% block form_subtitle %}Ajouter un nouvel encadrant entreprise{% endblock %}</p>
+            </div>
+            <a href="{{ path('app_company_supervisor_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.firstName, 'Prénom', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.firstName, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Marie'}}) }}
+                            {{ form_errors(form.firstName) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.lastName, 'Nom', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.lastName, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Martin'}}) }}
+                            {{ form_errors(form.lastName) }}
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.email, 'Adresse e-mail', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.email, {'attr': {'class': 'form-control', 'placeholder': 'Ex: marie.martin@entreprise.fr'}}) }}
+                        {{ form_errors(form.email) }}
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.company, 'Entreprise', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.company, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.company) }}
+                    </div>
+                    <div class="mb-4">
+                        {{ form_label(form.jobTitle, 'Poste', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.jobTitle, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Responsable Technique'}}) }}
+                        {{ form_errors(form.jobTitle) }}
+                    </div>
+                    <div class="form-row mb-4">
+                        <div>
+                            {{ form_label(form.plainPassword.first, 'Mot de passe', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.plainPassword.first, {'attr': {'class': 'form-control', 'placeholder': '••••••••'}}) }}
+                            {{ form_errors(form.plainPassword.first) }}
+                        </div>
+                        <div>
+                            {{ form_label(form.plainPassword.second, 'Confirmation', {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.plainPassword.second, {'attr': {'class': 'form-control', 'placeholder': '••••••••'}}) }}
+                            {{ form_errors(form.plainPassword.second) }}
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary-custom">
+                            <i class="bi bi-check-circle"></i> {% block submit_text %}Ajouter{% endblock %}
+                        </button>
+                        <a href="{{ path('app_company_supervisor_index') }}" class="btn btn-secondary-custom">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>

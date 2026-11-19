@@ -1,0 +1,160 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ milestone.title }}{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="data-card">
+                <div class="page-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-1">{{ milestone.title }}</h2>
+                            <p class="mb-0 text-white-50">{{ milestone.typeLabel }} — {{ milestone.pfeSubject.title }}</p>
+                        </div>
+                        <div>
+                            <a href="{{ path('app_milestone_edit', {id: milestone.id}) }}" class="btn btn-outline-light me-2">
+                                <i class="bi bi-pencil me-1"></i> Modifier
+                            </a>
+                            <a href="{{ path('app_milestone_index') }}" class="btn btn-light">
+                                <i class="bi bi-arrow-left me-1"></i> Retour
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations générales</h6>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr>
+                                        <th style="width: 150px;">Type</th>
+                                        <td>{{ milestone.typeLabel }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Statut</th>
+                                        <td><span class="badge {{ milestone.statusBadgeClass }}">{{ milestone.statusLabel }}</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Description</th>
+                                        <td>{{ milestone.description ?: '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Poids</th>
+                                        <td>{{ milestone.weight ?: '—' }}%</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="bi bi-calendar me-2"></i>Dates</h6>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr>
+                                        <th style="width: 150px;">Échéance</th>
+                                        <td>
+                                            {{ milestone.dueDate|date('d/m/Y') }}
+                                            {% if milestone.isOverdue %}
+                                                <span class="badge bg-danger ms-1">En retard</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Terminé le</th>
+                                        <td>{{ milestone.completedDate ? milestone.completedDate|date('d/m/Y') : '—' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Créé le</th>
+                                        <td>{{ milestone.createdAt|date('d/m/Y H:i') }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><i class="bi bi-file-earmark me-2"></i>Livrables ({{ milestone.deliverables|length }})</h6>
+                        <a href="{{ path('app_deliverable_new', {milestoneId: milestone.id}) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Ajouter un livrable
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        {% if milestone.deliverables|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>Titre</th>
+                                        <th>Fichier</th>
+                                        <th>Version</th>
+                                        <th>Statut</th>
+                                        <th>Note</th>
+                                        <th>Soumis le</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for deliverable in milestone.deliverables %}
+                                    <tr>
+                                        <td><strong>{{ deliverable.title }}</strong></td>
+                                        <td>
+                                            <a href="/{{ deliverable.filePath }}" target="_blank" class="text-decoration-none">
+                                                <i class="bi bi-file-earmark-text me-1"></i> {{ deliverable.fileName }}
+                                            </a>
+                                        </td>
+                                        <td><span class="badge bg-info text-dark">v{{ deliverable.version }}</span></td>
+                                        <td><span class="badge {{ deliverable.statusBadgeClass }}">{{ deliverable.statusLabel }}</span></td>
+                                        <td>{{ deliverable.score ? deliverable.score ~ '/20' : '—' }}</td>
+                                        <td>{{ deliverable.submittedAt|date('d/m/Y H:i') }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ path('app_deliverable_edit', {id: deliverable.id}) }}" class="btn btn-outline-warning" title="Modifier">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button type="button" class="btn btn-outline-danger" title="Supprimer"
+                                                        onclick="if(confirm('Supprimer ce livrable ?')) { document.getElementById('delete-deliverable-form-{{ deliverable.id }}').submit(); }">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                                <form id="delete-deliverable-form-{{ deliverable.id }}" action="{{ path('app_deliverable_delete', {id: deliverable.id}) }}" method="post" style="display:none;">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center mb-0">Aucun livrable pour ce jalon.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="danger-zone">
+                    <h6><i class="bi bi-exclamation-triangle me-2"></i>Zone de danger</h6>
+                    <p class="text-muted small">Supprimer ce jalon supprimera également tous les livrables associés.</p>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            onclick="if(confirm('Supprimer ce jalon et tous ses livrables ?')) { document.getElementById('delete-milestone-form').submit(); }">
+                        <i class="bi bi-trash me-1"></i> Supprimer ce jalon
+                    </button>
+                    <form id="delete-milestone-form" action="{{ path('app_milestone_delete', {id: milestone.id}) }}" method="post" style="display:none;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier le jalon{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                <div class="page-header">
+                    <h2 class="mb-1">Modifier le jalon</h2>
+                    <p class="mb-0 text-white-50">{{ milestone.title }}</p>
+                </div>
+                {% include 'milestone/_form.html.twig' with {'button_label': 'Enregistrer les modifications'} %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

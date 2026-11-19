@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier l'entreprise{% endblock %}
+
+{% block body %}
+{% include 'company/_form.html.twig' with {
+    form_title: 'Modifier l\'entreprise',
+    form_subtitle: 'Modifier les informations de l\'entreprise',
+    submit_text: 'Enregistrer'
+} only %}
+{% endblock %}

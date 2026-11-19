@@ -1,0 +1,174 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs{% endblock %}
+
+{% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        overflow: hidden;
+    }
+    .data-card .card-header-custom {
+        padding: 20px 24px;
+        border-bottom: 1px solid #f0f4fa;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .data-card .card-header-custom h5 { margin: 0; font-weight: 700; color: #172b4d; }
+    .table-modern th {
+        background: #f8faff;
+        color: #344563;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 14px 16px;
+    }
+    .table-modern td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-color: #f0f4fa;
+        color: #344563;
+    }
+    .table-modern tbody tr:hover { background: #f8faff; }
+    .badge-role {
+        padding: 5px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .badge-student { background: #e8efff; color: #3159a5; }
+    .badge-academic { background: #e6f9f0; color: #22c55e; }
+    .badge-company { background: #fff3e0; color: #f59e0b; }
+    .badge-admin { background: #fee2e2; color: #ef4444; }
+    .badge-active { background: #e6f9f0; color: #22c55e; }
+    .badge-inactive { background: #fee2e2; color: #ef4444; }
+    .btn-toggle {
+        padding: 6px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        border: 1px solid #e8efff;
+        background: #f8faff;
+        color: #3159a5;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-toggle:hover { background: #e8efff; color: #3159a5; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #8490a5; }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; display: block; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-people"></i> Utilisateurs</h1>
+                <p>Gestion de tous les utilisateurs du système</p>
+            </div>
+            <a href="{{ path('app_home') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="data-card">
+        {% if users|length > 0 %}
+        <div class="card-header-custom">
+            <h5>{{ users|length }} utilisateur{{ users|length > 1 ? 's' }}</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-modern mb-0">
+                <thead>
+                    <tr>
+                        <th>Nom complet</th>
+                        <th>E-mail</th>
+                        <th>Rôle</th>
+                        <th>E-mail confirmé</th>
+                        <th>Statut</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;border-radius:10px;background:#e8efff;display:flex;align-items:center;justify-content:center;color:#3159a5;font-weight:700;font-size:14px;">
+                                    {{ user.firstName|first }}{{ user.lastName|first }}
+                                </div>
+                                <span class="fw-semibold">{{ user.fullName }}</span>
+                            </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% for role in user.roles %}
+                                {% if role == 'ROLE_STUDENT' %}
+                                    <span class="badge-role badge-student">Étudiant</span>
+                                {% elseif role == 'ROLE_ACADEMIC_SUPERVISOR' %}
+                                    <span class="badge-role badge-academic">Encadrant Acad.</span>
+                                {% elseif role == 'ROLE_COMPANY_SUPERVISOR' %}
+                                    <span class="badge-role badge-company">Encadrant Ent.</span>
+                                {% elseif role == 'ROLE_ADMIN' %}
+                                    <span class="badge-role badge-admin">Admin</span>
+                                {% else %}
+                                    <span class="badge-role" style="background:#f3e8ff; color:#9333ea;">{{ role }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if user.verified %}
+                                <span class="badge-role badge-active">Oui</span>
+                            {% else %}
+                                <span class="badge-role badge-inactive">Non</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.active %}
+                                <span class="badge-role badge-active">Actif</span>
+                            {% else %}
+                                <span class="badge-role badge-inactive">Inactif</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if user != app.user %}
+                            <form method="post" action="{{ path('admin_user_toggle', {id: user.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ user.id) }}">
+                                <button type="submit" class="btn-toggle">
+                                    {{ user.active ? '<i class="bi bi-pause-circle"></i> Désactiver' : '<i class="bi bi-play-circle"></i> Réactiver' }}
+                                </button>
+                            </form>
+                            {% else %}
+                                <span class="text-muted" style="font-size:12px;">(Vous)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h5>Aucun utilisateur trouvé</h5>
+            <p>La liste des utilisateurs est actuellement vide.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

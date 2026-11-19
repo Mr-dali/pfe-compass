@@ -1,0 +1,169 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ offer.title }}{% endblock %}
+
+{% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+        margin-bottom: 24px;
+    }
+    .info-card {
+        background: #f8faff;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+    .info-card h6 { font-weight: 700; color: #172b4d; margin-bottom: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e8efff; }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #8490a5; font-size: 14px; }
+    .info-value { font-weight: 600; color: #172b4d; font-size: 14px; }
+    .badge-open { background: #e6f9f0; color: #22c55e; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-closed { background: #fee2e2; color: #ef4444; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-filled { background: #e8efff; color: #3159a5; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .danger-zone {
+        border: 2px solid #fee2e2;
+        border-radius: 12px;
+        padding: 24px;
+        margin-top: 24px;
+    }
+    .danger-zone h6 { color: #ef4444; font-weight: 700; margin-bottom: 8px; }
+    .danger-zone p { color: #8490a5; font-size: 14px; margin-bottom: 16px; }
+    .btn-danger-custom {
+        background: #fee2e2;
+        color: #ef4444;
+        border: none;
+        border-radius: 10px;
+        padding: 8px 20px;
+        font-weight: 600;
+    }
+    .btn-danger-custom:hover { background: #fca5a5; color: #dc2626; }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-briefcase"></i> {{ offer.title }}</h1>
+                <p>{{ offer.company.name }} — Publiée le {{ offer.createdAt|date('d/m/Y') }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ path('app_offer_edit', {id: offer.id}) }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-pencil"></i> Modifier
+                </a>
+                <a href="{{ path('app_offer_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="data-card">
+                <h5 style="font-weight:700; color:#172b4d; margin-bottom:20px;">
+                    <i class="bi bi-file-text"></i> Description
+                </h5>
+                <p style="color:#344563; line-height:1.8; white-space: pre-line;">{{ offer.description }}</p>
+            </div>
+
+            {% if offer.requiredSkills %}
+            <div class="data-card">
+                <h5 style="font-weight:700; color:#172b4d; margin-bottom:20px;">
+                    <i class="bi bi-tools"></i> Compétences requises
+                </h5>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for skill in offer.requiredSkills|split(',') %}
+                        <span style="background:#e8efff; color:#3159a5; padding:6px 14px; border-radius:8px; font-size:13px; font-weight:600;">
+                            {{ skill|trim }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="data-card">
+                <div class="info-card">
+                    <h6><i class="bi bi-info-circle"></i> Détails</h6>
+                    <div class="info-row">
+                        <span class="info-label">Statut</span>
+                        <span>
+                            {% if offer.status == 'Open' %}
+                                <span class="badge-open">Ouverte</span>
+                            {% elseif offer.status == 'Closed' %}
+                                <span class="badge-closed">Fermée</span>
+                            {% else %}
+                                <span class="badge-filled">Pourvue</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Durée</span>
+                        <span class="info-value">{{ offer.duration ?: 'Non spécifiée' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Lieu</span>
+                        <span class="info-value">{{ offer.location ?: 'Non spécifié' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Entreprise</span>
+                        <span class="info-value">{{ offer.company.name }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Secteur</span>
+                        <span class="info-value">{{ offer.company.sector ?: 'Non spécifié' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Candidatures</span>
+                        <span class="info-value">{{ offer.applications|length }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="danger-zone">
+                <h6><i class="bi bi-exclamation-triangle"></i> Zone de danger</h6>
+                <p>Supprimer cette offre et toutes les candidatures associées.</p>
+                <button type="button" class="btn btn-danger-custom" onclick="confirmDelete('{{ path('app_offer_delete', {id: offer.id}) }}', '{{ offer.title }}')">
+                    <i class="bi bi-trash"></i> Supprimer cette offre
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(url, name) {
+    if (confirm('Êtes-vous sûr de vouloir supprimer l\'offre « ' + name + ' » ?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'token';
+        token.value = '{{ csrf_token('delete') }}';
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

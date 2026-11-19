@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier le livrable{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                <div class="page-header">
+                    <h2 class="mb-1">Modifier le livrable</h2>
+                    <p class="mb-0 text-white-50">{{ deliverable.title }}</p>
+                </div>
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'enctype': 'multipart/form-data'}}) }}
+                <div class="card-body">
+                    <div class="mb-3">
+                        {{ form_label(form.title, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.title, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.title) }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.description, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.description, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.description) }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.file, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.file, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.file) }}
+                        <div class="form-text">Fichier actuel : {{ deliverable.fileName }} (laisser vide pour ne pas changer)</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form_label(form.version, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.version, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(form.version) }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form_label(form.status, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(form.status, {'attr': {'class': 'form-select'}}) }}
+                            {{ form_errors(form.status) }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.evaluatorComments, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.evaluatorComments, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.evaluatorComments) }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.score, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.score, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.score) }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ path('app_milestone_show', {id: deliverable.milestone.id}) }}" class="btn btn-secondary">Annuler</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Enregistrer les modifications
+                        </button>
+                    </div>
+                </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

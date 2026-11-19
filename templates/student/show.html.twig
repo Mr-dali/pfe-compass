@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ student.fullName }}{% endblock %}
+
+{% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .profile-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 50px 0;
+        margin-bottom: 30px;
+    }
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        background: rgba(255,255,255,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 700;
+        color: white;
+    }
+    .profile-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 30px;
+        margin-bottom: 24px;
+    }
+    .profile-card h5 {
+        font-weight: 700;
+        color: #172b4d;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #f0f4fa;
+    }
+    .info-row {
+        display: flex;
+        padding: 12px 0;
+        border-bottom: 1px solid #f8faff;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label {
+        width: 180px;
+        color: #8490a5;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    .info-value { color: #172b4d; font-weight: 600; }
+</style>
+
+<div class="profile-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-4">
+                <div class="profile-avatar">
+                    {{ student.firstName|first }}{{ student.lastName|first }}
+                </div>
+                <div>
+                    <h1 class="mb-1" style="font-size:1.8rem; font-weight:700;">{{ student.fullName }}</h1>
+                    <p class="mb-0" style="color:rgba(255,255,255,0.7);">
+                        <i class="bi bi-mortarboard"></i> {{ student.studentNumber }} — {{ student.track ? student.track.name : '—' }}
+                    </p>
+                </div>
+            </div>
+            <a href="{{ path('app_student_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="profile-card">
+                <h5><i class="bi bi-person"></i> Informations personnelles</h5>
+                <div class="info-row">
+                    <span class="info-label">Prénom</span>
+                    <span class="info-value">{{ student.firstName }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Nom</span>
+                    <span class="info-value">{{ student.lastName }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">E-mail</span>
+                    <span class="info-value">{{ student.email }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Téléphone</span>
+                    <span class="info-value">{{ student.phone ?: '—' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">E-mail confirmé</span>
+                    <span class="info-value">{{ student.verified ? 'Oui' : 'Non' }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="profile-card">
+                <h5><i class="bi bi-mortarboard"></i> Informations académiques</h5>
+                <div class="info-row">
+                    <span class="info-label">N° Étudiant</span>
+                    <span class="info-value">{{ student.studentNumber }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Niveau</span>
+                    <span class="info-value">{{ student.level }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Filière</span>
+                    <span class="info-value">{{ student.track ? student.track.name : '—' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Statut</span>
+                    <span class="info-value">
+                        {% if student.active %}
+                            <span class="badge" style="background:#e6f9f0; color:#22c55e; padding:5px 12px; border-radius:8px;">Actif</span>
+                        {% else %}
+                            <span class="badge" style="background:#fee2e2; color:#ef4444; padding:5px 12px; border-radius:8px;">Inactif</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Inscrit le</span>
+                    <span class="info-value">{{ student.createdAt|date('d/m/Y') }}</span>
+                </div>
+            </div>
+        </div>
+        {% if student.bio %}
+        <div class="col-12">
+            <div class="profile-card">
+                <h5><i class="bi bi-journal-text"></i> Bio</h5>
+                <p style="color:#344563; line-height:1.8;">{{ student.bio }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier l'étudiant{% endblock %}
+
+{% block body %}
+{% include 'student/_form.html.twig' with {
+    form_title: 'Modifier l\'étudiant',
+    form_subtitle: 'Modifier les informations de l\'étudiant',
+    submit_text: 'Enregistrer'
+} only %}
+{% endblock %}

@@ -2,9 +2,12 @@
 
 namespace App\Entity;
 
+use App\Repository\CompanyRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: CompanyRepository::class)]
 class Company
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -21,6 +24,33 @@ class Company
 
     #[ORM\Column(options: ['default' => false])]
     private bool $isVerified = false;
+
+    #[ORM\OneToMany(mappedBy: 'company', targetEntity: Offer::class, orphanRemoval: true)]
+    private Collection $offers;
+
+    public function __construct()
+    {
+        $this->offers = new ArrayCollection();
+    }
+
+    public function getOffers(): Collection { return $this->offers; }
+    public function addOffer(Offer $offer): static
+    {
+        if (!$this->offers->contains($offer)) {
+            $this->offers->add($offer);
+            $offer->setCompany($this);
+        }
+        return $this;
+    }
+    public function removeOffer(Offer $offer): static
+    {
+        if ($this->offers->removeElement($offer)) {
+            if ($offer->getCompany() === $this) {
+                $offer->setCompany(null);
+            }
+        }
+        return $this;
+    }
 
     public function getId(): ?int { return $this->id; }
 

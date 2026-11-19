@@ -2,9 +2,12 @@
 
 namespace App\Entity;
 
+use App\Repository\StudentRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: StudentRepository::class)]
 class Student extends User
 {
     #[ORM\Column(length: 20, unique: true)]
@@ -20,10 +23,14 @@ class Student extends User
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $bio = null;
 
+    #[ORM\OneToMany(mappedBy: 'student', targetEntity: PfeSubject::class, orphanRemoval: true)]
+    private Collection $pfeSubjects;
+
     public function __construct()
     {
         parent::__construct();
         $this->setRoles(['ROLE_STUDENT']);
+        $this->pfeSubjects = new ArrayCollection();
     }
 
     public function getStudentNumber(): ?string { return $this->studentNumber; }
@@ -37,4 +44,8 @@ class Student extends User
 
     public function getBio(): ?string { return $this->bio; }
     public function setBio(?string $v): static { $this->bio = $v; return $this; }
+
+    public function getPfeSubjects(): Collection { return $this->pfeSubjects; }
+    public function addPfeSubject(PfeSubject $pfe): static { if (!$this->pfeSubjects->contains($pfe)) { $this->pfeSubjects->add($pfe); $pfe->setStudent($this); } return $this; }
+    public function removePfeSubject(PfeSubject $pfe): static { if ($this->pfeSubjects->removeElement($pfe)) { if ($pfe->getStudent() === $this) { $pfe->setStudent(null); } } return $this; }
 }

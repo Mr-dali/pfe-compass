@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel étudiant{% endblock %}
+
+{% block body %}
+{% include 'student/_form.html.twig' with {
+    form_title: 'Nouvel étudiant',
+    form_subtitle: 'Ajouter un nouvel étudiant',
+    submit_text: 'Ajouter'
+} only %}
+{% endblock %}

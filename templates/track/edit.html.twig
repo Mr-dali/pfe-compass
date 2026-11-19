@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier la filière{% endblock %}
+
+{% block body %}
+{% include 'track/_form.html.twig' with {
+    form_title: 'Modifier la filière',
+    form_subtitle: 'Modifier les informations de la filière',
+    submit_text: 'Enregistrer'
+} only %}
+{% endblock %}

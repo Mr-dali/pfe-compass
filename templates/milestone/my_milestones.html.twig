@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes jalons{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="data-card">
+                <div class="page-header">
+                    <h2 class="mb-1">Mes jalons</h2>
+                    <p class="mb-0 text-white-50">Suivi de vos jalons de PFE</p>
+                </div>
+
+                {% if milestones|length > 0 %}
+                <div class="row mt-4">
+                    {% for milestone in milestones %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="card-title mb-0">{{ milestone.title }}</h6>
+                                    <span class="badge {{ milestone.statusBadgeClass }}">{{ milestone.statusLabel }}</span>
+                                </div>
+                                <p class="text-muted small mb-2">{{ milestone.typeLabel }}</p>
+                                <p class="card-text small">{{ milestone.description ? (milestone.description|length > 100 ? milestone.description[0:100] ~ '...' : milestone.description) : 'Aucune description' }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar me-1"></i> Échéance : {{ milestone.dueDate|date('d/m/Y') }}
+                                        {% if milestone.isOverdue %}
+                                            <span class="badge bg-danger ms-1">En retard</span>
+                                        {% endif %}
+                                    </small>
+                                    <small class="text-muted">
+                                        <i class="bi bi-file-earmark me-1"></i> {{ milestone.deliverables|length }} livrable(s)
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 3rem; color: #6c757d;"></i>
+                    <p class="text-muted mt-3 mb-0">Aucun jalon assigné pour le moment.</p>
+                    <p class="text-muted small">Vos jalons apparaîtront ici une fois créés par votre encadrant.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

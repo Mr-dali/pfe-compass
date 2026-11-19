@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ track.name }}{% endblock %}
+
+{% block body %}
+<style>
+    body { background: #f0f4fa; }
+    .page-header {
+        background: linear-gradient(135deg, #101c36, #182d50, #263f69);
+        color: white;
+        padding: 35px 0;
+        margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+    .page-header p { color: rgba(255,255,255,0.7); margin: 0; font-size: 15px; }
+    .data-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        padding: 32px;
+    }
+    .info-row {
+        display: flex;
+        padding: 16px 0;
+        border-bottom: 1px solid #f0f4fa;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label {
+        width: 200px;
+        font-weight: 600;
+        color: #8490a5;
+        font-size: 14px;
+    }
+    .info-value {
+        color: #172b4d;
+        font-weight: 500;
+    }
+    .badge-code {
+        padding: 5px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #e0f7fa;
+        color: #0d9488;
+    }
+</style>
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-signpost-split"></i> {{ track.name }}</h1>
+                <p>Détails de la filière</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ path('app_track_edit', {id: track.id}) }}" class="btn" style="background:rgba(255,255,255,0.2); color:white; border-radius:10px; font-weight:600; border:1px solid rgba(255,255,255,0.3);">
+                    <i class="bi bi-pencil"></i> Modifier
+                </a>
+                <a href="{{ path('app_track_index') }}" class="btn btn-light" style="border-radius:10px; font-weight:600;">
+                    <i class="bi bi-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                <div class="info-row">
+                    <div class="info-label">Code</div>
+                    <div class="info-value"><span class="badge-code">{{ track.code }}</span></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Nom</div>
+                    <div class="info-value">{{ track.name }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

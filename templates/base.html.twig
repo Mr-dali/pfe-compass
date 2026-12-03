@@ -18,15 +18,18 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body>
+    <body class="{% block body_class %}app-page{% endblock %}">
         {% if app.user %}
-        <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #101c36, #182d50);">
+        <nav class="navbar navbar-expand-lg navbar-dark app-navbar">
             <div class="container-fluid">
                 <a class="navbar-brand d-flex align-items-center gap-2" href="{{ path('app_home') }}">
-                    <span style="font-size:1.5rem;">🧭</span>
-                    <span class="fw-bold">Compass</span>
+                    <span class="brand-mark"><i class="bi bi-compass-fill"></i></span>
+                    <span class="brand-copy">
+                        <span class="brand-name">Compass</span>
+                        <small class="brand-caption">ESPACE PFE</small>
+                    </span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Ouvrir la navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarMain">
@@ -183,15 +186,15 @@
                     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-3">
                         <li class="nav-item dropdown">
                             <a class="nav-link position-relative" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-bell" style="font-size:1.2rem;"></i>
+                                <i class="bi bi-bell"></i>
                                 {% if app.user %}
                                 {% set unreadCount = 0 %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem; min-width:18px; padding:2px 5px;" id="notif-badge" hidden>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" hidden>
                                     0
                                 </span>
                                 {% endif %}
                             </a>
-                            <ul class="dropdown-menu dropdown-menu-end" style="width:320px; max-height:400px; overflow-y:auto;" id="notif-dropdown">
+                            <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notif-dropdown">
                                 <li><h6 class="dropdown-header">Notifications</h6></li>
                                 <li><div class="dropdown-item text-center text-muted py-4" id="notif-loading"><i class="bi bi-hourglass-split"></i> Chargement...</div></li>
                             </ul>
@@ -213,7 +216,7 @@
         </nav>
         {% endif %}
 
-        <main>
+        <main class="app-main">
             {% for label, messages in app.flashes %}
                 {% for message in messages %}
                     <div class="container mt-3">
@@ -228,7 +231,7 @@
         </main>
 
         {% if app.user %}
-        <footer class="text-center py-4 mt-5" style="background:#f0f4fa; color:#8490a5; font-size:14px;">
+        <footer class="app-footer text-center py-4 mt-5">
             <p class="mb-0">© {{ 'now'|date('Y') }} Compass — Gestion des PFE</p>
         </footer>
         {% endif %}

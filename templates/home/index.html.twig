@@ -220,7 +220,8 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col">
-                <h1>Bienvenue, {{ app.user.firstName }} 👋</h1>
+                <span class="dashboard-eyebrow">Votre espace de pilotage</span>
+                <h1>Bonjour, {{ app.user.firstName }} 👋</h1>
                 <p>
                     {% if isAdmin %}
                         Tableau de bord administrateur
@@ -238,7 +239,7 @@
                 </p>
             </div>
             <div class="col-auto">
-                <span class="badge bg-light text-dark px-3 py-2" style="font-size:14px;">
+                <span class="badge dashboard-date px-3 py-2">
                     <i class="bi bi-calendar3"></i>
                     {{ 'now'|date('d F Y') }}
                 </span>

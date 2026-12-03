@@ -18,18 +18,37 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body>
+    <body class="{% block body_class %}app-page{% endblock %}">
         {% if app.user %}
-        <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #101c36, #182d50);">
+        <nav class="navbar navbar-expand-lg navbar-dark app-navbar">
             <div class="container-fluid">
                 <a class="navbar-brand d-flex align-items-center gap-2" href="{{ path('app_home') }}">
-                    <span style="font-size:1.5rem;">🧭</span>
-                    <span class="fw-bold">Compass</span>
+                    <span class="brand-mark"><i class="bi bi-compass-fill"></i></span>
+                    <span class="brand-copy">
+                        <span class="brand-name">Compass</span>
+                        <small class="brand-caption">ESPACE PFE</small>
+                    </span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarMain">
+                <div class="navbar-tools d-flex align-items-center gap-2 ms-auto order-1 order-lg-2">
+                    <ul class="navbar-nav flex-row">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link position-relative" id="notification-toggle" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" aria-live="polite" aria-atomic="true" hidden>
+                                    0
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notif-dropdown">
+                                <li><h6 class="dropdown-header">Notifications</h6></li>
+                                <li><div class="dropdown-item text-center text-muted py-4" id="notif-loading"><i class="bi bi-hourglass-split"></i> Chargement...</div></li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Ouvrir la navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
+                <div class="collapse navbar-collapse order-2 order-lg-1" id="navbarMain">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
                             <a class="nav-link" href="{{ path('app_home') }}">
@@ -67,6 +86,11 @@
                                 <i class="bi bi-file-earmark-text"></i> Mes sujets PFE
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_risk_index') }}">
+                                <i class="bi bi-shield-exclamation"></i> Mon score de risque
+                            </a>
+                        </li>
                         {% endif %}
                         {% if is_granted('ROLE_ACADEMIC_SUPERVISOR') %}
                         <li class="nav-item">
@@ -84,8 +108,18 @@
                                 <i class="bi bi-file-earmark-text"></i> Mes sujets PFE
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_risk_index') }}">
+                                <i class="bi bi-shield-exclamation"></i> Risque étudiant
+                            </a>
+                        </li>
                         {% endif %}
                         {% if is_granted('ROLE_COMPANY_SUPERVISOR') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_offer_index') }}">
+                                <i class="bi bi-briefcase"></i> Mes offres
+                            </a>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" href="{{ path('app_application_company') }}">
                                 <i class="bi bi-envelope-paper"></i> Candidatures
@@ -107,6 +141,18 @@
                             </a>
                         </li>
                         {% endif %}
+                        {% if is_granted('ROLE_STUDENT') or is_granted('ROLE_ACADEMIC_SUPERVISOR') or is_granted('ROLE_COMPANY_SUPERVISOR') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_defense_availability_index') }}">
+                                <i class="bi bi-clock"></i> Mes disponibilités
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_defense_index') }}">
+                                <i class="bi bi-megaphone"></i> Soutenances
+                            </a>
+                        </li>
+                        {% endif %}
                         {% if is_granted('ROLE_ADMIN') %}
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">
@@ -120,8 +166,6 @@
                                 <li><a class="dropdown-item" href="{{ path('app_company_supervisor_index') }}">Encadrants Entreprises</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_track_index') }}">Filières</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ path('app_offer_index') }}"><i class="bi bi-briefcase"></i> Offres PFE</a></li>
-                                <li><a class="dropdown-item" href="{{ path('app_application_index') }}"><i class="bi bi-envelope-paper"></i> Candidatures</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_pfe_index') }}"><i class="bi bi-file-earmark-text"></i> Sujets PFE</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_convention_index') }}"><i class="bi bi-file-earmark-check"></i> Conventions</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_milestone_index') }}"><i class="bi bi-flag"></i> Jalons</a></li>
@@ -132,23 +176,30 @@
                             </ul>
                         </li>
                         {% endif %}
+                        {% if is_granted('ROLE_ADMINISTRATION') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_academic_period_index') }}">
+                                <i class="bi bi-calendar-range"></i> Périodes académiques
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_convention_my_administration') }}">
+                                <i class="bi bi-file-earmark-check"></i> Conventions à valider
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_risk_index') }}">
+                                <i class="bi bi-shield-exclamation"></i> Scores de risque
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_defense_index') }}">
+                                <i class="bi bi-megaphone"></i> Soutenances
+                            </a>
+                        </li>
+                        {% endif %}
                     </ul>
                     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-3">
-                        <li class="nav-item dropdown">
-                            <a class="nav-link position-relative" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-bell" style="font-size:1.2rem;"></i>
-                                {% if app.user %}
-                                {% set unreadCount = 0 %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem; min-width:18px; padding:2px 5px;" id="notif-badge" hidden>
-                                    0
-                                </span>
-                                {% endif %}
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end" style="width:320px; max-height:400px; overflow-y:auto;" id="notif-dropdown">
-                                <li><h6 class="dropdown-header">Notifications</h6></li>
-                                <li><div class="dropdown-item text-center text-muted py-4" id="notif-loading"><i class="bi bi-hourglass-split"></i> Chargement...</div></li>
-                            </ul>
-                        </li>
                         <li class="nav-item">
                             <span class="navbar-text text-light">
                                 <i class="bi bi-person-circle"></i>
@@ -166,7 +217,7 @@
         </nav>
         {% endif %}
 
-        <main>
+        <main class="app-main">
             {% for label, messages in app.flashes %}
                 {% for message in messages %}
                     <div class="container mt-3">
@@ -181,7 +232,7 @@
         </main>
 
         {% if app.user %}
-        <footer class="text-center py-4 mt-5" style="background:#f0f4fa; color:#8490a5; font-size:14px;">
+        <footer class="app-footer text-center py-4 mt-5">
             <p class="mb-0">© {{ 'now'|date('Y') }} Compass — Gestion des PFE</p>
         </footer>
         {% endif %}
@@ -190,15 +241,125 @@
         {% if app.user %}
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            fetch('{{ path('app_notification_count') }}')
-                .then(r => r.json())
-                .then(data => {
-                    const badge = document.getElementById('notif-badge');
-                    if (badge && data.count > 0) {
-                        badge.textContent = data.count > 99 ? '99+' : data.count;
-                        badge.hidden = false;
-                    }
-                });
+            const dropdown = document.getElementById('notif-dropdown');
+            const dropdownToggle = document.getElementById('notification-toggle');
+            const badge = document.getElementById('notif-badge');
+            const notificationsUrl = '{{ path('app_notification_index') }}';
+            const recentNotificationsUrl = '{{ path('app_notification_recent') }}';
+            const unreadCountUrl = '{{ path('app_notification_count') }}';
+
+            function addText(parent, tag, className, text) {
+                const element = document.createElement(tag);
+                element.className = className;
+                element.textContent = text;
+                parent.appendChild(element);
+                return element;
+            }
+
+            function updateUnreadCount(count) {
+                if (!Number.isInteger(count) || count < 0) {
+                    throw new Error('Invalid unread notification count.');
+                }
+
+                if (badge) {
+                    badge.hidden = count === 0;
+                    badge.textContent = count > 99 ? '99+' : count;
+                }
+
+                if (dropdownToggle) {
+                    dropdownToggle.setAttribute(
+                        'aria-label',
+                        count === 0 ? 'Notifications' : `Notifications, ${count} non lues`,
+                    );
+                }
+            }
+
+            function loadRecentNotifications() {
+                return fetch(recentNotificationsUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Notification request failed: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        updateUnreadCount(data.unreadCount);
+
+                        if (!dropdown) {
+                            return;
+                        }
+
+                        dropdown.replaceChildren();
+                        const header = document.createElement('li');
+                        addText(header, 'h6', 'dropdown-header', 'Notifications');
+                        dropdown.appendChild(header);
+
+                        if (data.notifications.length === 0) {
+                            const emptyItem = document.createElement('li');
+                            addText(emptyItem, 'span', 'dropdown-item text-center text-muted py-3', 'Aucune notification');
+                            dropdown.appendChild(emptyItem);
+                        }
+
+                        data.notifications.forEach(notification => {
+                            const item = document.createElement('li');
+                            const link = document.createElement('a');
+                            link.className = `dropdown-item text-wrap py-2${notification.isRead ? '' : ' fw-semibold'}`;
+                            link.href = notificationsUrl;
+                            const icon = document.createElement('i');
+                            icon.className = `bi ${notification.typeIcon} me-2`;
+                            link.appendChild(icon);
+                            addText(link, 'span', 'd-block', notification.title);
+                            addText(link, 'small', 'd-block text-muted', notification.message);
+                            addText(link, 'small', 'd-block text-secondary mt-1', notification.createdAt);
+                            item.appendChild(link);
+                            dropdown.appendChild(item);
+                        });
+
+                        const footer = document.createElement('li');
+                        const allLink = document.createElement('a');
+                        allLink.className = 'dropdown-item text-center text-primary';
+                        allLink.href = notificationsUrl;
+                        allLink.textContent = 'Voir toutes les notifications';
+                        footer.appendChild(allLink);
+                        dropdown.appendChild(footer);
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        if (dropdown) {
+                            dropdown.replaceChildren();
+                            const errorItem = document.createElement('li');
+                            addText(errorItem, 'span', 'dropdown-item text-center text-danger py-3', 'Notifications indisponibles.');
+                            dropdown.appendChild(errorItem);
+                        }
+                    });
+            }
+
+            function refreshUnreadCount() {
+                fetch(unreadCountUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Notification count request failed: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => updateUnreadCount(data.count))
+                    .catch(error => console.error(error));
+            }
+
+            loadRecentNotifications();
+            window.setInterval(function() {
+                if (document.visibilityState === 'visible') {
+                    refreshUnreadCount();
+                }
+            }, 30000);
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                    refreshUnreadCount();
+                }
+            });
+            if (dropdownToggle) {
+                dropdownToggle.addEventListener('show.bs.dropdown', loadRecentNotifications);
+            }
         });
         </script>
         {% endif %}

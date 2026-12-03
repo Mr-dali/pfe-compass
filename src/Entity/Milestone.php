@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Enum\MilestoneCategory;
+use App\Enum\MilestoneStatus;
 use App\Repository\MilestoneRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -15,9 +17,9 @@ class Milestone
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: 100, enumType: MilestoneCategory::class)]
     #[Assert\NotBlank(message: 'Le type de jalon est obligatoire.')]
-    private ?string $type = null;
+    private ?MilestoneCategory $type = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Le titre du jalon est obligatoire.')]
@@ -26,8 +28,8 @@ class Milestone
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 20, options: ['default' => 'Pending'])]
-    private string $status = 'Pending';
+    #[ORM\Column(length: 20, enumType: MilestoneStatus::class)]
+    private MilestoneStatus $status = MilestoneStatus::PLANNED;
 
     #[ORM\Column(type: 'date')]
     #[Assert\NotBlank(message: 'La date d\'échéance est obligatoire.')]
@@ -37,6 +39,7 @@ class Milestone
     private ?\DateTimeInterface $completedDate = null;
 
     #[ORM\Column(type: 'integer', nullable: true)]
+    #[Assert\Range(min: 0, max: 100, notInRangeMessage: 'Le poids doit être compris entre 0 et 100.')]
     private ?int $weight = null;
 
     #[ORM\ManyToOne(inversedBy: 'milestones')]
@@ -61,8 +64,8 @@ class Milestone
 
     public function getId(): ?int { return $this->id; }
 
-    public function getType(): ?string { return $this->type; }
-    public function setType(string $v): static { $this->type = $v; return $this; }
+    public function getType(): ?MilestoneCategory { return $this->type; }
+    public function setType(MilestoneCategory $v): static { $this->type = $v; return $this; }
 
     public function getTitle(): ?string { return $this->title; }
     public function setTitle(string $v): static { $this->title = $v; return $this; }
@@ -70,8 +73,11 @@ class Milestone
     public function getDescription(): ?string { return $this->description; }
     public function setDescription(?string $v): static { $this->description = $v; return $this; }
 
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $v): static { $this->status = $v; return $this; }
+    public function getStatus(): MilestoneStatus { return $this->status; }
+    public function setStatus(MilestoneStatus $v): static { $this->status = $v; return $this; }
+
+    public function getWorkflowPlace(): string { return $this->status->value; }
+    public function setWorkflowPlace(string $v): static { $this->status = MilestoneStatus::from($v); return $this; }
 
     public function getDueDate(): ?\DateTimeInterface { return $this->dueDate; }
     public function setDueDate(?\DateTimeInterface $v): static { $this->dueDate = $v; return $this; }
@@ -111,44 +117,44 @@ class Milestone
 
     public function isOverdue(): bool
     {
-        return $this->status !== 'Completed' && $this->dueDate < new \DateTime();
+        return $this->status === MilestoneStatus::OVERDUE
+            || ($this->status === MilestoneStatus::OPEN
+                && $this->dueDate !== null
+                && $this->dueDate < new \DateTimeImmutable('today'));
     }
 
     public function getStatusBadgeClass(): string
     {
         return match ($this->status) {
-            'Pending' => 'bg-warning text-dark',
-            'In Progress' => 'bg-primary',
-            'Submitted' => 'bg-info text-dark',
-            'Completed' => 'bg-success',
-            'Rejected' => 'bg-danger',
-            default => 'bg-secondary',
+            MilestoneStatus::PLANNED => 'bg-secondary',
+            MilestoneStatus::OPEN => 'bg-primary',
+            MilestoneStatus::SUBMITTED => 'bg-info text-dark',
+            MilestoneStatus::VALIDATED => 'bg-success',
+            MilestoneStatus::REVISION_REQUESTED => 'bg-warning text-dark',
+            MilestoneStatus::OVERDUE => 'bg-danger',
         };
     }
 
     public function getStatusLabel(): string
     {
         return match ($this->status) {
-            'Pending' => 'En attente',
-            'In Progress' => 'En cours',
-            'Submitted' => 'Soumis',
-            'Completed' => 'Terminé',
-            'Rejected' => 'Rejeté',
-            default => $this->status,
+            MilestoneStatus::PLANNED => 'Planifié',
+            MilestoneStatus::OPEN => 'Ouvert',
+            MilestoneStatus::SUBMITTED => 'Soumis',
+            MilestoneStatus::VALIDATED => 'Validé',
+            MilestoneStatus::REVISION_REQUESTED => 'Correction demandée',
+            MilestoneStatus::OVERDUE => 'En retard',
         };
     }
 
     public function getTypeLabel(): string
     {
         return match ($this->type) {
-            'Literature Review' => 'Revue de littérature',
-            'Design' => 'Conception',
-            'Implementation' => 'Implémentation',
-            'Testing' => 'Tests',
-            'Report' => 'Rapport',
-            'Defense' => 'Soutenance',
-            'Other' => 'Autre',
-            default => $this->type,
+            MilestoneCategory::LITERATURE_REVIEW => 'Revue de littérature',
+            MilestoneCategory::DESIGN => 'Conception',
+            MilestoneCategory::IMPLEMENTATION => 'Implémentation',
+            MilestoneCategory::FINAL_REPORT => 'Rapport final',
+            null => '',
         };
     }
 }

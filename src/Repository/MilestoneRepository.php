@@ -3,6 +3,8 @@
 namespace App\Repository;
 
 use App\Entity\Milestone;
+use App\Entity\PfeSubject;
+use App\Enum\MilestoneStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,7 +18,7 @@ class MilestoneRepository extends ServiceEntityRepository
         parent::__construct($registry, Milestone::class);
     }
 
-    public function findByPfeSubject($pfeSubject): array
+    public function findByPfeSubject(PfeSubject $pfeSubject): array
     {
         return $this->createQueryBuilder('m')
             ->andWhere('m.pfeSubject = :pfeSubject')
@@ -26,7 +28,7 @@ class MilestoneRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findByStatus(string $status): array
+    public function findByStatus(MilestoneStatus $status): array
     {
         return $this->createQueryBuilder('m')
             ->andWhere('m.status = :status')
@@ -39,10 +41,23 @@ class MilestoneRepository extends ServiceEntityRepository
     public function findOverdue(): array
     {
         return $this->createQueryBuilder('m')
-            ->andWhere('m.status != :completed')
+            ->andWhere('m.status = :status')
             ->andWhere('m.dueDate < :now')
-            ->setParameter('completed', 'Completed')
-            ->setParameter('now', new \DateTime())
+            ->setParameter('status', MilestoneStatus::OVERDUE)
+            ->setParameter('now', new \DateTimeImmutable('today'))
+            ->orderBy('m.dueDate', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @return list<Milestone> */
+    public function findOpenPastDue(\DateTimeImmutable $today): array
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.status = :status')
+            ->andWhere('m.dueDate < :today')
+            ->setParameter('status', MilestoneStatus::OPEN)
+            ->setParameter('today', $today)
             ->orderBy('m.dueDate', 'ASC')
             ->getQuery()
             ->getResult();
@@ -57,7 +72,7 @@ class MilestoneRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function getProgressByPfeSubject($pfeSubject): float
+    public function getProgressByPfeSubject(PfeSubject $pfeSubject): float
     {
         $milestones = $this->findByPfeSubject($pfeSubject);
         if (empty($milestones)) {
@@ -65,7 +80,7 @@ class MilestoneRepository extends ServiceEntityRepository
         }
         $completed = 0;
         foreach ($milestones as $m) {
-            if ($m->getStatus() === 'Completed') {
+            if ($m->getStatus() === MilestoneStatus::VALIDATED) {
                 $completed++;
             }
         }

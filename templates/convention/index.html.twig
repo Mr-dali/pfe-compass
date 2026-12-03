@@ -1,3 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Conventions PFE{% endblock %}
+
+{% block body %}
 <style>
     body { background: #f0f4fa; }
     .page-header {
@@ -118,17 +123,17 @@
                             <a href="{{ path('app_convention_show', {id: convention.id}) }}" class="btn btn-action btn-outline-primary me-1" title="Voir">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            {% if not convention.isSigned() and not convention.isRejected() %}
+                            {% if convention.workflowPlace == 'draft' and convention.internship is null and convention.decisions is empty %}
                             <a href="{{ path('app_convention_edit', {id: convention.id}) }}" class="btn btn-action btn-outline-warning me-1" title="Modifier">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            {% endif %}
                             <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer cette convention ?');">
                                 <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
                                 <button type="submit" class="btn btn-action btn-outline-danger" title="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -138,3 +143,4 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}

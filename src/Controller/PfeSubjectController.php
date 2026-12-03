@@ -6,6 +6,7 @@ use App\Entity\PfeSubject;
 use App\Form\PfeSubjectType;
 use App\Repository\PfeSubjectRepository;
 use App\Service\NotificationService;
+use App\Service\JournalService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,13 +49,14 @@ class PfeSubjectController extends AbstractController
 
     #[Route('/create', name: 'app_pfe_create', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function create(Request $request, EntityManagerInterface $em, NotificationService $notifService): Response
+    public function create(Request $request, EntityManagerInterface $em, NotificationService $notifService, JournalService $journal): Response
     {
         $pfeSubject = new PfeSubject();
         $form = $this->createForm(PfeSubjectType::class, $pfeSubject);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $journal->record($pfeSubject, 'Sujet PFE créé', $this->currentUser());
             $em->persist($pfeSubject);
             $em->flush();
 
@@ -86,7 +88,7 @@ class PfeSubjectController extends AbstractController
 
     #[Route('/{id}/update', name: 'app_pfe_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function update(Request $request, PfeSubject $pfeSubject, EntityManagerInterface $em, NotificationService $notifService): Response
+    public function update(Request $request, PfeSubject $pfeSubject, EntityManagerInterface $em, NotificationService $notifService, JournalService $journal): Response
     {
         $form = $this->createForm(PfeSubjectType::class, $pfeSubject);
         $form->handleRequest($request);
@@ -94,6 +96,9 @@ class PfeSubjectController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $oldStatus = $pfeSubject->getStatus();
             $pfeSubject->setUpdatedAt(new \DateTimeImmutable());
+            if ($oldStatus !== $pfeSubject->getStatus()) {
+                $journal->record($pfeSubject, 'Statut PFE modifié', $this->currentUser(), $oldStatus.' → '.$pfeSubject->getStatus());
+            }
             $em->flush();
 
             $student = $pfeSubject->getStudent();
@@ -171,5 +176,15 @@ class PfeSubjectController extends AbstractController
         return $this->render('pfe_subject/my_pfe_show.html.twig', [
             'pfeSubject' => $pfeSubject,
         ]);
+    }
+
+    private function currentUser(): \App\Entity\User
+    {
+        $user = $this->getUser();
+        if (!$user instanceof \App\Entity\User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
     }
 }

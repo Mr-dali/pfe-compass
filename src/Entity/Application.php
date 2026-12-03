@@ -3,10 +3,13 @@
 namespace App\Entity;
 
 use App\Repository\ApplicationRepository;
+use App\Enum\ApplicationStatus;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ApplicationRepository::class)]
+#[ORM\Table(name: 'application')]
+#[ORM\UniqueConstraint(name: 'uniq_application_student_offer', columns: ['student_id', 'offer_id'])]
 class Application
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -24,8 +27,8 @@ class Application
     #[Assert\NotBlank(message: 'La lettre de motivation est obligatoire.')]
     private ?string $motivation = null;
 
-    #[ORM\Column(length: 50, options: ['default' => 'Pending'])]
-    private string $status = 'Pending';
+    #[ORM\Column(length: 50, enumType: ApplicationStatus::class)]
+    private ApplicationStatus $status = ApplicationStatus::SUBMITTED;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -46,28 +49,28 @@ class Application
     public function getMotivation(): ?string { return $this->motivation; }
     public function setMotivation(?string $v): static { $this->motivation = $v; return $this; }
 
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $v): static { $this->status = $v; return $this; }
+    public function getStatus(): ApplicationStatus { return $this->status; }
+    public function setStatus(ApplicationStatus $v): static { $this->status = $v; return $this; }
 
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
 
     public function getStatusBadgeClass(): string
     {
         return match ($this->status) {
-            'Pending' => 'bg-warning text-dark',
-            'Accepted' => 'bg-success',
-            'Rejected' => 'bg-danger',
-            default => 'bg-secondary',
+            ApplicationStatus::SUBMITTED => 'bg-warning text-dark',
+            ApplicationStatus::ACCEPTED => 'bg-success',
+            ApplicationStatus::REJECTED => 'bg-danger',
+            ApplicationStatus::WITHDRAWN => 'bg-secondary',
         };
     }
 
     public function getStatusLabel(): string
     {
         return match ($this->status) {
-            'Pending' => 'En attente',
-            'Accepted' => 'Acceptée',
-            'Rejected' => 'Refusée',
-            default => $this->status,
+            ApplicationStatus::SUBMITTED => 'En attente',
+            ApplicationStatus::ACCEPTED => 'Acceptée',
+            ApplicationStatus::REJECTED => 'Refusée',
+            ApplicationStatus::WITHDRAWN => 'Retirée',
         };
     }
 }

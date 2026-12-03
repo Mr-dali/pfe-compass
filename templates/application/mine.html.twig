@@ -68,13 +68,7 @@
                     <div style="display:flex; gap:16px; font-size:13px; color:#8490a5;">
                         <span><i class="bi bi-calendar"></i> Candidature du {{ app.createdAt|date('d/m/Y') }}</span>
                         <span>
-                            {% if app.status == 'Pending' %}
-                                <span class="badge-pending"><i class="bi bi-clock"></i> En attente</span>
-                            {% elseif app.status == 'Accepted' %}
-                                <span class="badge-accepted"><i class="bi bi-check-circle"></i> Acceptée</span>
-                            {% else %}
-                                <span class="badge-rejected"><i class="bi bi-x-circle"></i> Refusée</span>
-                            {% endif %}
+                            <span class="badge {{ app.statusBadgeClass }}">{{ app.statusLabel }}</span>
                         </span>
                     </div>
                 </div>

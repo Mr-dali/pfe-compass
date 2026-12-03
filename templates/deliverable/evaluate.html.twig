@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Évaluer un livrable{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="data-card">
+                <div class="page-header">
+                    <h2 class="mb-1">Évaluer le livrable</h2>
+                    <p class="mb-0 text-white-50">{{ deliverable.title }} — {{ deliverable.milestone.title }}</p>
+                </div>
+                <div class="card-body">
+                    <p>{{ deliverable.description ?: 'Aucune description.' }}</p>
+                    <a href="{{ path('app_deliverable_download', {id: deliverable.id}) }}" class="btn btn-outline-secondary mb-4">
+                        Télécharger le fichier
+                    </a>
+                    {{ form_start(form) }}
+                    <div class="mb-3">
+                        {{ form_label(form.decision, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.decision, {'attr': {'class': 'form-select'}}) }}
+                        {{ form_errors(form.decision) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.score, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.score, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.score) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.comments, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.comments, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.comments) }}
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ path('app_milestone_show', {id: deliverable.milestone.id}) }}" class="btn btn-secondary">Annuler</a>
+                        <button type="submit" class="btn btn-primary">Enregistrer l’évaluation</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,3 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes conventions{% endblock %}
+
+{% block body %}
 <style>
     body { background: #f0f4fa; }
     .page-header {
@@ -48,6 +53,28 @@
 </div>
 
 <div class="container mb-5">
+    {% if internships is not empty %}
+    <div class="data-card mb-4">
+        <h5>Stages en attente de convention</h5>
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead><tr><th>Offre</th><th>Entreprise</th><th>Période</th><th></th></tr></thead>
+                <tbody>
+                    {% for internship in internships %}
+                    <tr>
+                        <td>{{ internship.offer.title }}</td>
+                        <td>{{ internship.offer.company.name }}</td>
+                        <td>{{ internship.academicPeriod.name }}</td>
+                        <td class="text-end">
+                            <a class="btn btn-primary btn-sm" href="{{ path('app_convention_student_new', {id: internship.id}) }}">Créer la convention</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
     <div class="data-card">
         {% if conventions is empty %}
         <div class="empty-state">
@@ -65,6 +92,7 @@
                         <th>Encadrant académique</th>
                         <th>Statut</th>
                         <th>Créée le</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -89,6 +117,12 @@
                         <td>
                             <small class="text-muted">{{ convention.createdAt|date('d/m/Y') }}</small>
                         </td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="{{ path('app_convention_my_show', {id: convention.id}) }}">Détails</a>
+                            {% if is_granted('CONVENTION_EDIT', convention) %}
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_convention_student_edit', {id: convention.id}) }}">Modifier</a>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -97,3 +131,4 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}

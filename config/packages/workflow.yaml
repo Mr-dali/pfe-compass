@@ -4,38 +4,115 @@ framework:
             type: 'workflow'
             supports:
                 - 'App\Entity\Convention'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
             places:
                 - draft
-                - company_validated
-                - academic_validated
-                - admin_validated
-                - signed
-                - rejected
+                - submitted
+                - company_approved
+                - academic_approved
+                - validated
+                - cancelled
             transitions:
-                company_validate:
+                submit:
                     from: draft
-                    to: company_validated
-                company_reject:
-                    from: draft
-                    to: rejected
-                academic_validate:
-                    from: company_validated
-                    to: academic_validated
-                academic_reject:
-                    from: company_validated
+                    to: submitted
+                company_approve:
+                    from: submitted
+                    to: company_approved
+                academic_approve:
+                    from: company_approved
+                    to: academic_approved
+                admin_approve:
+                    from: academic_approved
+                    to: validated
+                company_request_correction:
+                    from: submitted
                     to: draft
-                admin_validate:
-                    from: academic_validated
-                    to: admin_validated
-                admin_reject:
-                    from: academic_validated
-                    to: company_validated
-                sign:
-                    from: admin_validated
-                    to: signed
-                admin_reject_final:
-                    from: admin_validated
-                    to: rejected
+                academic_request_correction:
+                    from: company_approved
+                    to: draft
+                admin_request_correction:
+                    from: academic_approved
+                    to: draft
+                cancel_draft:
+                    from: draft
+                    to: cancelled
+                cancel_submitted:
+                    from: submitted
+                    to: cancelled
+        milestone_workflow:
+            type: 'workflow'
+            supports:
+                - 'App\Entity\Milestone'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
+            initial_marking: PLANNED
+            places:
+                - PLANNED
+                - OPEN
+                - SUBMITTED
+                - VALIDATED
+                - REVISION_REQUESTED
+                - OVERDUE
+            transitions:
+                open:
+                    from: PLANNED
+                    to: OPEN
+                submit:
+                    from: OPEN
+                    to: SUBMITTED
+                submit_overdue:
+                    from: OVERDUE
+                    to: SUBMITTED
                 resubmit:
-                    from: rejected
-                    to: draft
+                    from: REVISION_REQUESTED
+                    to: SUBMITTED
+                validate:
+                    from: SUBMITTED
+                    to: VALIDATED
+                request_revision:
+                    from: SUBMITTED
+                    to: REVISION_REQUESTED
+                mark_overdue:
+                    from: OPEN
+                    to: OVERDUE
+        defense_workflow:
+            type: 'workflow'
+            supports:
+                - 'App\Entity\DefenseEntity'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
+            initial_marking: TO_PLAN
+            places:
+                - TO_PLAN
+                - PLANNED
+                - PUBLISHED
+                - RESCHEDULED
+                - COMPLETED
+                - CANCELLED
+            transitions:
+                plan:
+                    from: TO_PLAN
+                    to: PLANNED
+                publish:
+                    from: PLANNED
+                    to: PUBLISHED
+                reschedule:
+                    from: PUBLISHED
+                    to: RESCHEDULED
+                reschedule_again:
+                    from: RESCHEDULED
+                    to: RESCHEDULED
+                republish:
+                    from: RESCHEDULED
+                    to: PUBLISHED
+                complete_published:
+                    from: PUBLISHED
+                    to: COMPLETED
+                complete_rescheduled:
+                    from: RESCHEDULED
+                    to: COMPLETED

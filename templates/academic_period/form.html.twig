@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ period.id ? 'Modifier' : 'Créer' }} une période académique{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <h1 class="h3 mb-4">{{ period.id ? 'Modifier' : 'Créer' }} une période académique</h1>
+    {{ form_start(form) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.startsAt) }}
+        {{ form_row(form.endsAt) }}
+        {{ form_row(form.isCurrent) }}
+        <button class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-outline-secondary" href="{{ path('app_academic_period_index') }}">Annuler</a>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

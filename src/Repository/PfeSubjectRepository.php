@@ -2,7 +2,9 @@
 
 namespace App\Repository;
 
+use App\Entity\AcademicSupervisor;
 use App\Entity\PfeSubject;
+use App\Entity\Student;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -29,5 +31,35 @@ class PfeSubjectRepository extends ServiceEntityRepository
             ->setParameter('status', $status)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    public function findAssignedAcademicSupervisor(Student $student): ?AcademicSupervisor
+    {
+        $subject = $this->createQueryBuilder('p')
+            ->where('p.student = :student')
+            ->andWhere('p.academicSupervisor IS NOT NULL')
+            ->andWhere('p.status IN (:statuses)')
+            ->setParameter('student', $student)
+            ->setParameter('statuses', ['Proposed', 'Approved', 'In Progress', 'Under Review'])
+            ->orderBy('p.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $subject?->getAcademicSupervisor();
+    }
+
+    public function findActiveForStudent(Student $student): ?PfeSubject
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.student = :student')
+            ->andWhere('p.status IN (:statuses)')
+            ->setParameter('student', $student)
+            ->setParameter('statuses', ['Approved', 'In Progress'])
+            ->orderBy('p.updatedAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }

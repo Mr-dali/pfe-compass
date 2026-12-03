@@ -86,17 +86,9 @@
 <div class="container mb-5">
     <div class="search-box">
         <form method="GET" action="{{ path('app_offer_browse') }}" class="row g-3 align-items-end">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold">Rechercher</label>
-                <input type="text" name="search" class="form-control" placeholder="Titre, entreprise, secteur..." value="{{ search }}">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold">Statut</label>
-                <select name="status" class="form-select">
-                    <option value="Open" {% if status == 'Open' %}selected{% endif %}>Offres ouvertes</option>
-                    <option value="Closed" {% if status == 'Closed' %}selected{% endif %}>Offres fermées</option>
-                    <option value="Filled" {% if status == 'Filled' %}selected{% endif %}>Offres pourvues</option>
-                </select>
+            <div class="col-md-10">
+                <label for="offer-search" class="form-label fw-semibold">Rechercher une offre publiée</label>
+                <input id="offer-search" type="search" name="search" class="form-control" placeholder="Titre, description, compétences, entreprise ou lieu..." value="{{ search }}">
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100" style="border-radius:10px; background:#3159a5;">
@@ -120,6 +112,13 @@
                         {% set desc = offer.description %}
                         {{ desc|length > 200 ? desc|slice(0, 200) ~ '...' : desc }}
                     </p>
+                    {% if offer.skillNames|length > 0 %}
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            {% for skill in offer.skillNames %}
+                                <span class="badge bg-light text-primary">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     <div class="offer-meta">
                         {% if offer.duration %}
                         <span><i class="bi bi-clock"></i> {{ offer.duration }}</span>

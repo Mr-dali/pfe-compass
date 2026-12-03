@@ -1,3 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ convention.title }} — Convention PFE{% endblock %}
+
+{% block body %}
 <style>
     body { background: #f0f4fa; }
     .page-header {
@@ -107,7 +112,7 @@
                 <a href="{{ path('app_convention_index') }}" class="btn btn-light me-2" style="border-radius:10px; font-weight:600;">
                     <i class="bi bi-arrow-left"></i> Retour
                 </a>
-                {% if not convention.isSigned() and not convention.isRejected() %}
+                {% if convention.internship is null and not convention.isSigned() and not convention.isRejected() %}
                 <a href="{{ path('app_convention_edit', {id: convention.id}) }}" class="btn btn-warning" style="border-radius:10px; font-weight:600;">
                     <i class="bi bi-pencil"></i> Modifier
                 </a>
@@ -165,24 +170,24 @@
 
                 <h5 class="mb-3 mt-4"><i class="bi bi-diagram-3"></i> Workflow de validation</h5>
                 <div class="workflow-timeline">
-                    <div class="workflow-step {% if convention.workflowPlace in ['company_validated', 'academic_validated', 'admin_validated', 'signed'] %}completed{% else %}current{% endif %}">
+                    <div class="workflow-step {% if convention.workflowPlace != 'draft' %}completed{% else %}current{% endif %}">
                         <i class="bi bi-1-circle"></i> Brouillon
                     </div>
                     <span class="workflow-arrow">→</span>
-                    <div class="workflow-step {% if convention.workflowPlace in ['academic_validated', 'admin_validated', 'signed'] %}completed{% elseif convention.workflowPlace == 'company_validated' %}current{% else %}pending{% endif %}">
-                        <i class="bi bi-2-circle"></i> Entreprise
+                    <div class="workflow-step {% if convention.workflowPlace in ['company_approved', 'academic_approved', 'validated'] %}completed{% elseif convention.workflowPlace == 'submitted' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-2-circle"></i> Soumission
                     </div>
                     <span class="workflow-arrow">→</span>
-                    <div class="workflow-step {% if convention.workflowPlace in ['admin_validated', 'signed'] %}completed{% elseif convention.workflowPlace == 'academic_validated' %}current{% else %}pending{% endif %}">
-                        <i class="bi bi-3-circle"></i> Académique
+                    <div class="workflow-step {% if convention.workflowPlace in ['academic_approved', 'validated'] %}completed{% elseif convention.workflowPlace == 'company_approved' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-3-circle"></i> Entreprise
                     </div>
                     <span class="workflow-arrow">→</span>
-                    <div class="workflow-step {% if convention.workflowPlace == 'signed' %}completed{% elseif convention.workflowPlace == 'admin_validated' %}current{% else %}pending{% endif %}">
-                        <i class="bi bi-4-circle"></i> Admin
+                    <div class="workflow-step {% if convention.workflowPlace == 'validated' %}completed{% elseif convention.workflowPlace == 'academic_approved' %}current{% else %}pending{% endif %}">
+                        <i class="bi bi-4-circle"></i> Académique
                     </div>
                     <span class="workflow-arrow">→</span>
-                    <div class="workflow-step {% if convention.workflowPlace == 'signed' %}completed{% else %}pending{% endif %}">
-                        <i class="bi bi-5-circle"></i> Signée
+                    <div class="workflow-step {% if convention.workflowPlace == 'validated' %}completed{% else %}pending{% endif %}">
+                        <i class="bi bi-5-circle"></i> Validation finale
                     </div>
                 </div>
 
@@ -252,34 +257,27 @@
                 {% endif %}
             </div>
 
-            {% if convention.workflowPlace == 'academic_validated' %}
+            {% if convention.workflowPlace == 'academic_approved' and is_granted('ROLE_ADMINISTRATION') %}
             <div class="data-card mb-4">
-                <h6 class="mb-3"><i class="bi bi-check2-circle"></i> Actions admin</h6>
+                <h6 class="mb-3"><i class="bi bi-check2-circle"></i> Validation finale</h6>
                 <button type="button" class="btn btn-success w-100 mb-2 btn-action" data-bs-toggle="modal" data-bs-target="#validateModal">
                     <i class="bi bi-check-lg"></i> Valider
                 </button>
-                <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer cette convention ?');">
-                    <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
-                    <button type="submit" class="btn btn-outline-danger w-100 btn-action">
-                        <i class="bi bi-trash"></i> Supprimer
-                    </button>
-                </form>
-            </div>
-            {% elseif convention.workflowPlace == 'admin_validated' %}
-            <div class="data-card mb-4">
-                <h6 class="mb-3"><i class="bi bi-pen"></i> Action finale</h6>
-                <form action="{{ path('app_convention_sign', {id: convention.id}) }}" method="post">
-                    <input type="hidden" name="token" value="{{ csrf_token('sign') }}">
-                    <button type="submit" class="btn btn-success w-100 btn-action" onclick="return confirm('Signer cette convention ?');">
-                        <i class="bi bi-pen"></i> Signer la convention
+                <form action="{{ path('app_convention_admin_correction', {id: convention.id}) }}" method="post">
+                    <input type="hidden" name="token" value="{{ csrf_token('reject') }}">
+                    <label class="form-label" for="admin-correction">Motif de correction requis</label>
+                    <textarea id="admin-correction" name="comments" class="form-control mb-2" rows="3" required></textarea>
+                    <button type="submit" class="btn btn-outline-warning w-100 btn-action">
+                        <i class="bi bi-arrow-return-left"></i> Demander une correction
                     </button>
                 </form>
             </div>
             {% endif %}
 
+            {% if convention.internship is null and convention.decisions is empty and convention.workflowPlace == 'draft' %}
             <div class="danger-zone">
                 <h5><i class="bi bi-exclamation-triangle"></i> Zone de danger</h5>
-                <p>Supprimer cette convention et toutes ses données associées.</p>
+                <p>Supprimer cette convention de brouillon non associée à un stage.</p>
                 <form action="{{ path('app_convention_delete', {id: convention.id}) }}" method="post" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette convention ? Cette action est irréversible.');">
                     <input type="hidden" name="token" value="{{ csrf_token('delete') }}">
                     <button type="submit" class="btn btn-danger w-100 btn-action">
@@ -287,6 +285,7 @@
                     </button>
                 </form>
             </div>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -314,3 +313,4 @@
         </div>
     </div>
 </div>
+{% endblock %}

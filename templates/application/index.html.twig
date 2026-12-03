@@ -74,12 +74,12 @@
 
 <div class="container mb-5">
     <div class="filter-bar">
-        <form method="GET" action="{{ is_granted('ROLE_COMPANY_SUPERVISOR') ? path('app_application_company') : path('app_application_index') }}" class="row g-3 align-items-end">
+        <form method="GET" action="{{ path('app_application_company') }}" class="row g-3 align-items-end">
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Filtrer par statut</label>
                 <select name="status" class="form-select" style="border-radius:10px; border:1px solid #e0e7f1;">
                     <option value="">Toutes les candidatures</option>
-                    <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>En attente</option>
+                    <option value="Submitted" {% if status == 'Submitted' %}selected{% endif %}>En attente</option>
                     <option value="Accepted" {% if status == 'Accepted' %}selected{% endif %}>Acceptées</option>
                     <option value="Rejected" {% if status == 'Rejected' %}selected{% endif %}>Refusées</option>
                 </select>
@@ -128,17 +128,11 @@
                         </td>
                         <td>{{ app.createdAt|date('d/m/Y H:i') }}</td>
                         <td>
-                            {% if app.status == 'Pending' %}
-                                <span class="badge-pending"><i class="bi bi-clock"></i> En attente</span>
-                            {% elseif app.status == 'Accepted' %}
-                                <span class="badge-accepted"><i class="bi bi-check-circle"></i> Acceptée</span>
-                            {% else %}
-                                <span class="badge-rejected"><i class="bi bi-x-circle"></i> Refusée</span>
-                            {% endif %}
+                            <span class="badge {{ app.statusBadgeClass }}">{{ app.statusLabel }}</span>
                         </td>
                         <td>
                             <div class="d-flex gap-1">
-                                {% if app.status == 'Pending' %}
+                                {% if app.status.value == 'Submitted' %}
                                     <button type="button" class="btn btn-sm" style="background:#e6f9f0; color:#22c55e; border-radius:8px; font-weight:600; padding:5px 12px;" title="Accepter" onclick="confirmAction('{{ path('app_application_accept', {id: app.id}) }}', 'accepter')">
                                         <i class="bi bi-check-lg"></i>
                                     </button>

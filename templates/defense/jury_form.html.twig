@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Composition du jury{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <a href="{{ path('app_defense_show', {id: defense.id}) }}" class="btn btn-link px-0">&larr; Retour à la soutenance</a>
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="h3">Composition du jury</h1>
+            <p class="text-muted">{{ defense.pfeSubject.title }}</p>
+            <form method="post" action="{{ path('app_defense_jury', {id: defense.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('jury_' ~ defense.id) }}">
+                {% for role in roles %}
+                    <div class="mb-3">
+                        <label class="form-label" for="jury-{{ role.value }}">{{ role.label }}</label>
+                        <select class="form-select" name="members[{{ role.value }}]" id="jury-{{ role.value }}">
+                            <option value="">— Non affecté —</option>
+                            {% for user in users %}
+                                <option value="{{ user.id }}" {% if assignments[role.value] is defined and assignments[role.value].id == user.id %}selected{% endif %}>
+                                    {{ user.fullName }} · {{ user.email }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endfor %}
+                <button class="btn btn-primary" type="submit">Enregistrer le jury</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

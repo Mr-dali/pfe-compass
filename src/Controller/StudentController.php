@@ -6,6 +6,7 @@ use App\Entity\Student;
 use App\Form\StudentType;
 use App\Repository\RiskScoreRepository;
 use App\Repository\StudentRepository;
+use App\Service\SkillCatalogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -71,7 +72,7 @@ class StudentController extends AbstractController
 
     #[Route('/admin/students/create', name: 'app_student_create', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function create(Request $request, EntityManagerInterface $em, PasswordHasherInterface $passwordHasher): Response
+    public function create(Request $request, EntityManagerInterface $em, PasswordHasherInterface $passwordHasher, SkillCatalogService $skills): Response
     {
         $student = new Student();
         $form = $this->createForm(StudentType::class, $student);
@@ -86,6 +87,7 @@ class StudentController extends AbstractController
             $student->setRoles(['ROLE_STUDENT']);
             $student->setIsVerified(true);
 
+            $skills->syncStudent($student, $form->get('skillNames')->getData());
             $em->persist($student);
             $em->flush();
 
@@ -112,7 +114,7 @@ class StudentController extends AbstractController
 
     #[Route('/admin/students/{id}/update', name: 'app_student_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function update(Request $request, Student $student, EntityManagerInterface $em, PasswordHasherInterface $passwordHasher): Response
+    public function update(Request $request, Student $student, EntityManagerInterface $em, PasswordHasherInterface $passwordHasher, SkillCatalogService $skills): Response
     {
         $form = $this->createForm(StudentType::class, $student);
         $form->handleRequest($request);
@@ -123,6 +125,7 @@ class StudentController extends AbstractController
                 $student->setPassword($passwordHasher->hashPassword($student, $plainPassword));
             }
 
+            $skills->syncStudent($student, $form->get('skillNames')->getData());
             $em->flush();
 
             $this->addFlash('success', 'Étudiant modifié avec succès.');

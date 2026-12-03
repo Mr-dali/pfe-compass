@@ -3,17 +3,27 @@
 namespace App\Controller;
 
 use App\Entity\Convention;
+use App\Entity\AcademicSupervisor;
+use App\Entity\CompanySupervisor;
+use App\Entity\Internship;
+use App\Entity\Student;
+use App\Entity\User;
+use App\Form\AgreementDraftType;
 use App\Form\ConventionType;
 use App\Repository\ConventionRepository;
+use App\Repository\InternshipRepository;
+use App\Repository\PfeSubjectRepository;
+use App\Security\ConventionVoter;
+use App\Service\AgreementWorkflow;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
+use DomainException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManager;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Workflow\WorkflowInterface;
 
 #[Route('/conventions')]
 class ConventionController extends AbstractController
@@ -88,9 +98,8 @@ class ConventionController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Convention $convention): Response
     {
-        // Cannot edit signed or rejected conventions
-        if ($convention->isSigned() || $convention->isRejected()) {
-            $this->addFlash('warning', 'Cette convention ne peut pas être modifiée dans son état actuel.');
+        if (!$this->isLegacyDraft($convention)) {
+            $this->addFlash('warning', 'Seul un brouillon non associé à un stage peut être modifié ici.');
             return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
         }
 
@@ -109,8 +118,8 @@ class ConventionController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function update(Request $request, Convention $convention, EntityManagerInterface $em): Response
     {
-        if ($convention->isSigned() || $convention->isRejected()) {
-            $this->addFlash('warning', 'Cette convention ne peut pas être modifiée dans son état actuel.');
+        if (!$this->isLegacyDraft($convention)) {
+            $this->addFlash('warning', 'Seul un brouillon non associé à un stage peut être modifié ici.');
             return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
         }
 
@@ -138,6 +147,11 @@ class ConventionController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager): Response
     {
+        if (!$this->isLegacyDraft($convention)) {
+            $this->addFlash('error', 'Une convention liée à un stage ou à un historique ne peut pas être supprimée.');
+            return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
+        }
+
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('delete', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
@@ -156,21 +170,22 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/company-validate', name: 'app_convention_company_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function companyValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
+    public function companyValidate(Request $request, Convention $convention, CsrfTokenManager $csrfTokenManager, AgreementWorkflow $agreementWorkflow, NotificationService $notifService): Response
     {
+        $this->denyAccessUnlessGranted(ConventionVoter::COMPANY_APPROVE, $convention);
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_convention_my_company');
         }
 
-        $comments = trim($request->request->get('comments', ''));
-        $convention->setCompanyComments($comments ?: null);
-
-        $convention_workflow->apply($convention, 'company_validate');
-        $convention->setCompanyValidatedAt(new \DateTimeImmutable());
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'company_approve', $comments ?: null);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+            return $this->redirectToRoute('app_convention_my_company');
+        }
 
         $student = $convention->getStudent();
         if ($student) {
@@ -182,31 +197,33 @@ class ConventionController extends AbstractController
     }
 
     /**
-     * Company supervisor rejects convention
+     * Company supervisor requests a correction
      */
     #[Route('/{id}/company-reject', name: 'app_convention_company_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function companyReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
+    public function companyReject(Request $request, Convention $convention, CsrfTokenManager $csrfTokenManager, AgreementWorkflow $agreementWorkflow, NotificationService $notifService): Response
     {
+        $this->denyAccessUnlessGranted(ConventionVoter::REQUEST_CORRECTION, $convention);
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('reject', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_convention_my_company');
         }
 
-        $comments = trim($request->request->get('comments', ''));
-        $convention->setCompanyComments($comments ?: null);
-
-        $convention_workflow->apply($convention, 'company_reject');
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'request_correction', $comments);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+            return $this->redirectToRoute('app_convention_my_company');
+        }
 
         $student = $convention->getStudent();
         if ($student) {
-            $notifService->conventionUpdated($student, $convention->getTitle(), 'Rejetée par l\'entreprise', $convention->getId());
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Correction demandée par l\'entreprise', $convention->getId());
         }
 
-        $this->addFlash('warning', 'Convention rejetée par l\'entreprise.');
+        $this->addFlash('warning', 'Une correction a été demandée par l\'entreprise.');
         return $this->redirectToRoute('app_convention_my_company');
     }
 
@@ -215,21 +232,22 @@ class ConventionController extends AbstractController
      */
     #[Route('/{id}/academic-validate', name: 'app_convention_academic_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ACADEMIC_SUPERVISOR')]
-    public function academicValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
+    public function academicValidate(Request $request, Convention $convention, CsrfTokenManager $csrfTokenManager, AgreementWorkflow $agreementWorkflow, NotificationService $notifService): Response
     {
+        $this->denyAccessUnlessGranted(ConventionVoter::ACADEMIC_APPROVE, $convention);
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_convention_my_academic');
         }
 
-        $comments = trim($request->request->get('comments', ''));
-        $convention->setAcademicComments($comments ?: null);
-
-        $convention_workflow->apply($convention, 'academic_validate');
-        $convention->setAcademicValidatedAt(new \DateTimeImmutable());
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'academic_approve', $comments ?: null);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+            return $this->redirectToRoute('app_convention_my_academic');
+        }
 
         $student = $convention->getStudent();
         if ($student) {
@@ -241,89 +259,65 @@ class ConventionController extends AbstractController
     }
 
     /**
-     * Academic supervisor rejects convention
+     * Academic supervisor requests a correction
      */
     #[Route('/{id}/academic-reject', name: 'app_convention_academic_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ACADEMIC_SUPERVISOR')]
-    public function academicReject(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
+    public function academicReject(Request $request, Convention $convention, CsrfTokenManager $csrfTokenManager, AgreementWorkflow $agreementWorkflow, NotificationService $notifService): Response
     {
+        $this->denyAccessUnlessGranted(ConventionVoter::REQUEST_CORRECTION, $convention);
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('reject', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
             return $this->redirectToRoute('app_convention_my_academic');
         }
 
-        $comments = trim($request->request->get('comments', ''));
-        $convention->setAcademicComments($comments ?: null);
-
-        $convention_workflow->apply($convention, 'academic_reject');
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'request_correction', $comments);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+            return $this->redirectToRoute('app_convention_my_academic');
+        }
 
         $student = $convention->getStudent();
         if ($student) {
-            $notifService->conventionUpdated($student, $convention->getTitle(), 'Rejetée par l\'encadrant académique', $convention->getId());
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Correction demandée par l\'encadrant académique', $convention->getId());
         }
 
-        $this->addFlash('warning', 'Convention rejetée par l\'encadrant académique.');
+        $this->addFlash('warning', 'Une correction a été demandée par l\'encadrant académique.');
         return $this->redirectToRoute('app_convention_my_academic');
     }
 
     /**
-     * Admin validates convention (final validation before signing)
+     * Administration performs the final validation
      */
     #[Route('/{id}/admin-validate', name: 'app_convention_admin_validate', methods: ['POST'], requirements: ['id' => '\d+'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function adminValidate(Request $request, Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, NotificationService $notifService): Response
+    #[IsGranted('ROLE_ADMINISTRATION')]
+    public function adminValidate(Request $request, Convention $convention, CsrfTokenManager $csrfTokenManager, AgreementWorkflow $agreementWorkflow, NotificationService $notifService): Response
     {
+        $this->denyAccessUnlessGranted(ConventionVoter::ADMIN_APPROVE, $convention);
         $token = $request->request->get('token');
         if (!$csrfTokenManager->isTokenValid('validate', $token)) {
             $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
+            return $this->redirectToRoute('app_convention_my_administration');
         }
 
-        $comments = trim($request->request->get('comments', ''));
-        $convention->setAdminComments($comments ?: null);
-
-        $convention_workflow->apply($convention, 'admin_validate');
-        $convention->setAdminValidatedAt(new \DateTimeImmutable());
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'admin_approve', $comments ?: null);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+            return $this->redirectToRoute('app_convention_my_administration');
+        }
 
         $student = $convention->getStudent();
         if ($student) {
-            $notifService->conventionUpdated($student, $convention->getTitle(), 'Validée par l\'administration', $convention->getId());
+            $notifService->conventionUpdated($student, $convention->getTitle(), 'Validée', $convention->getId());
         }
 
-        $this->addFlash('success', 'Convention validée par l\'administration.');
-        return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
-    }
-
-    /**
-     * Admin signs convention (final step)
-     */
-    #[Route('/{id}/sign', name: 'app_convention_sign', methods: ['POST'], requirements: ['id' => '\d+'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function sign(Convention $convention, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, WorkflowInterface $convention_workflow, Request $request, NotificationService $notifService): Response
-    {
-        $token = $request->request->get('token');
-        if (!$csrfTokenManager->isTokenValid('sign', $token)) {
-            $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
-        }
-
-        $convention_workflow->apply($convention, 'sign');
-        $convention->setSignedAt(new \DateTimeImmutable());
-        $convention->setUpdatedAt(new \DateTimeImmutable());
-        $em->flush();
-
-        $student = $convention->getStudent();
-        if ($student) {
-            $notifService->conventionUpdated($student, $convention->getTitle(), 'Signée', $convention->getId());
-        }
-
-        $this->addFlash('success', 'Convention signée avec succès !');
-        return $this->redirectToRoute('app_convention_show', ['id' => $convention->getId()]);
+        $this->addFlash('success', 'Convention validée par l’administration.');
+        return $this->redirectToRoute('app_convention_my_administration');
     }
 
     /**
@@ -333,7 +327,7 @@ class ConventionController extends AbstractController
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
     public function myCompany(ConventionRepository $conventions): Response
     {
-        $companySupervisor = $this->getUser();
+        $companySupervisor = $this->currentCompanySupervisor();
         $company = $companySupervisor->getCompany();
 
         if (!$company) {
@@ -353,7 +347,7 @@ class ConventionController extends AbstractController
     #[IsGranted('ROLE_ACADEMIC_SUPERVISOR')]
     public function myAcademic(ConventionRepository $conventions): Response
     {
-        $academicSupervisor = $this->getUser();
+        $academicSupervisor = $this->currentAcademicSupervisor();
 
         return $this->render('convention/my_academic.html.twig', [
             'conventions' => $conventions->findBy(['academicSupervisor' => $academicSupervisor], ['createdAt' => 'DESC']),
@@ -365,12 +359,227 @@ class ConventionController extends AbstractController
      */
     #[Route('/my-conventions', name: 'app_convention_my_student', methods: ['GET'])]
     #[IsGranted('ROLE_STUDENT')]
-    public function myStudent(ConventionRepository $conventions): Response
+    public function myStudent(ConventionRepository $conventions, InternshipRepository $internships): Response
     {
-        $student = $this->getUser();
+        $student = $this->currentStudent();
 
         return $this->render('convention/my_student.html.twig', [
             'conventions' => $conventions->findByStudent($student),
+            'internships' => $internships->findAwaitingAgreementForStudent($student),
         ]);
+    }
+
+    #[Route('/internships/{id}/new', name: 'app_convention_student_new', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_STUDENT')]
+    public function studentNew(
+        Request $request,
+        Internship $internship,
+        PfeSubjectRepository $subjects,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyAccessUnlessGranted(ConventionVoter::CREATE, $internship);
+        $student = $this->currentStudent();
+        $academicSupervisor = $subjects->findAssignedAcademicSupervisor($student);
+        $company = $internship->getOffer()?->getCompany();
+
+        if ($academicSupervisor === null || $company === null) {
+            $this->addFlash('warning', 'Un encadrant académique ou une entreprise doit être associé au stage avant de créer la convention.');
+            return $this->redirectToRoute('app_convention_my_student');
+        }
+
+        $convention = (new Convention())
+            ->setTitle('Convention de stage - '.$internship->getOffer()->getTitle())
+            ->setStudent($student)
+            ->setCompany($company)
+            ->setAcademicSupervisor($academicSupervisor)
+            ->setInternship($internship);
+        $form = $this->createForm(AgreementDraftType::class, $convention);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->persist($convention);
+            $em->flush();
+            $this->addFlash('success', 'Brouillon de convention créé.');
+
+            return $this->redirectToRoute('app_convention_my_show', ['id' => $convention->getId()]);
+        }
+
+        return $this->render('convention/student_form.html.twig', [
+            'form' => $form,
+            'convention' => $convention,
+            'internship' => $internship,
+        ]);
+    }
+
+    #[Route('/my-conventions/{id}/edit', name: 'app_convention_student_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_STUDENT')]
+    public function studentEdit(Request $request, Convention $convention, EntityManagerInterface $em): Response
+    {
+        $this->denyAccessUnlessGranted(ConventionVoter::EDIT, $convention);
+        $form = $this->createForm(AgreementDraftType::class, $convention);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $convention->setUpdatedAt(new \DateTimeImmutable());
+            $em->flush();
+            $this->addFlash('success', 'Brouillon de convention enregistré.');
+
+            return $this->redirectToRoute('app_convention_my_show', ['id' => $convention->getId()]);
+        }
+
+        return $this->render('convention/student_form.html.twig', [
+            'form' => $form,
+            'convention' => $convention,
+            'internship' => $convention->getInternship(),
+        ]);
+    }
+
+    #[Route('/my-conventions/{id}/submit', name: 'app_convention_student_submit', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_STUDENT')]
+    public function studentSubmit(
+        Request $request,
+        Convention $convention,
+        CsrfTokenManager $csrfTokenManager,
+        AgreementWorkflow $agreementWorkflow,
+    ): Response {
+        $this->denyAccessUnlessGranted(ConventionVoter::SUBMIT, $convention);
+        if (!$csrfTokenManager->isTokenValid('submit-convention-'.$convention->getId(), $request->request->get('token'))) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+
+            return $this->redirectToRoute('app_convention_my_show', ['id' => $convention->getId()]);
+        }
+
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'submit');
+            $this->addFlash('success', 'Convention soumise pour validation.');
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('app_convention_my_show', ['id' => $convention->getId()]);
+    }
+
+    #[Route('/my-conventions/{id}/cancel', name: 'app_convention_student_cancel', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_STUDENT')]
+    public function studentCancel(
+        Request $request,
+        Convention $convention,
+        CsrfTokenManager $csrfTokenManager,
+        AgreementWorkflow $agreementWorkflow,
+    ): Response {
+        $this->denyAccessUnlessGranted(ConventionVoter::CANCEL, $convention);
+        if (!$csrfTokenManager->isTokenValid('cancel-convention-'.$convention->getId(), $request->request->get('token'))) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+
+            return $this->redirectToRoute('app_convention_my_show', ['id' => $convention->getId()]);
+        }
+
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'cancel');
+            $this->addFlash('success', 'Convention annulée.');
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('app_convention_my_student');
+    }
+
+    #[Route('/my/{id}', name: 'app_convention_my_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function myShow(Convention $convention): Response
+    {
+        $this->denyAccessUnlessGranted(ConventionVoter::VIEW, $convention);
+
+        return $this->render('convention/my_show.html.twig', [
+            'convention' => $convention,
+        ]);
+    }
+
+    #[Route('/administration', name: 'app_convention_my_administration', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMINISTRATION')]
+    public function myAdministration(ConventionRepository $conventions): Response
+    {
+        return $this->render('convention/my_administration.html.twig', [
+            'conventions' => $conventions->findByWorkflowPlace('academic_approved'),
+        ]);
+    }
+
+    #[Route('/{id}/admin-correction', name: 'app_convention_admin_correction', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_ADMINISTRATION')]
+    public function adminCorrection(
+        Request $request,
+        Convention $convention,
+        CsrfTokenManager $csrfTokenManager,
+        AgreementWorkflow $agreementWorkflow,
+        NotificationService $notifService,
+    ): Response {
+        $this->denyAccessUnlessGranted(ConventionVoter::REQUEST_CORRECTION, $convention);
+        if (!$csrfTokenManager->isTokenValid('reject', $request->request->get('token'))) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+
+            return $this->redirectToRoute('app_convention_my_administration');
+        }
+
+        $comments = trim((string) $request->request->get('comments', ''));
+        try {
+            $agreementWorkflow->apply($convention, $this->currentUser(), 'request_correction', $comments);
+            $this->addFlash('warning', 'Une correction a été demandée par l’administration.');
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('app_convention_my_administration');
+        }
+
+        if ($convention->getStudent() !== null) {
+            $notifService->conventionUpdated($convention->getStudent(), $convention->getTitle(), 'Correction demandée par l’administration', $convention->getId());
+        }
+
+        return $this->redirectToRoute('app_convention_my_administration');
+    }
+
+    private function currentUser(): User
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+
+    private function currentStudent(): Student
+    {
+        $user = $this->getUser();
+        if (!$user instanceof Student) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+
+    private function currentCompanySupervisor(): CompanySupervisor
+    {
+        $user = $this->getUser();
+        if (!$user instanceof CompanySupervisor) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+
+    private function currentAcademicSupervisor(): AcademicSupervisor
+    {
+        $user = $this->getUser();
+        if (!$user instanceof AcademicSupervisor) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+
+    private function isLegacyDraft(Convention $convention): bool
+    {
+        return $convention->getWorkflowPlace() === 'draft'
+            && $convention->getInternship() === null
+            && $convention->getDecisions()->isEmpty();
     }
 }

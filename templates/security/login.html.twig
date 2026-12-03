@@ -2,158 +2,69 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Connexion{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 
 {% block body %}
+    <div class="login-layout">
+        <aside class="login-story">
+            <a class="login-brand" href="{{ path('app_landing') }}">
+                <span class="brand-mark"><i class="bi bi-compass-fill"></i></span>
+                <span class="brand-copy">
+                    <span class="brand-name">Compass</span>
+                    <small class="brand-caption">ESPACE PFE</small>
+                </span>
+            </a>
 
-    <style>
-        body {
-            background: linear-gradient(135deg, #101c36, #182d50, #263f69);
-            min-height: 100vh;
-            font-family: 'Segoe UI', sans-serif;
-        }
-
-        .login-wrapper {
-            min-height: 90vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 30px 15px;
-        }
-
-        .login-card {
-            width: 100%;
-            max-width: 430px;
-            padding: 45px 38px;
-            background: rgba(255, 255, 255, 0.97);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
-        }
-
-        .login-icon {
-            width: 75px;
-            height: 75px;
-            background: #e8efff;
-            color: #3159a5;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            margin: 0 auto 20px;
-        }
-
-        .login-card h1 {
-            text-align: center;
-            font-size: 28px;
-            font-weight: 700;
-            color: #172b4d;
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #8490a5;
-            margin-bottom: 30px;
-            font-size: 14px;
-        }
-
-        .form-label {
-            font-weight: 600;
-            color: #344563;
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
-
-        .form-control {
-            height: 50px;
-            border: 1px solid #dce3ef;
-            border-radius: 10px;
-            padding: 12px 15px;
-            margin-bottom: 20px;
-            background: #f8faff;
-        }
-
-        .form-control:focus {
-            border-color: #4169c1;
-            box-shadow: 0 0 0 3px rgba(65,105,193,0.12);
-            background: white;
-        }
-
-        .btn-login {
-            width: 100%;
-            height: 50px;
-            background: linear-gradient(135deg, #3159a5, #4779d4);
-            border: none;
-            border-radius: 10px;
-            color: white;
-            font-weight: 600;
-            font-size: 16px;
-            transition: 0.3s;
-            margin-top: 8px;
-        }
-
-        .btn-login:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(49,89,165,0.3);
-            color: white;
-        }
-
-        .register-link {
-            text-align: center;
-            margin-top: 25px;
-            color: #8490a5;
-            font-size: 14px;
-        }
-
-        .register-link a {
-            color: #3159a5;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .register-link a:hover {
-            text-decoration: underline;
-        }
-
-        @media (max-width: 480px) {
-            .login-card {
-                padding: 35px 24px;
-            }
-        }
-    </style>
-
-    <div class="login-wrapper">
-        <div class="login-card">
-
-            <div class="login-icon">
-                <i class="bi bi-person-lock"></i>
+            <div class="login-art" aria-hidden="true">
+                <div class="login-orbit"><span class="login-orbit-dot"></span></div>
+                <div class="login-compass-core"><i class="bi bi-compass-fill"></i></div>
+                <div class="login-float-card login-float-card-one">
+                    <i class="bi bi-check2-circle"></i>
+                    <span><strong>Jalons suivis</strong><small>Chaque étape compte</small></span>
+                </div>
+                <div class="login-float-card login-float-card-two">
+                    <i class="bi bi-people"></i>
+                    <span><strong>Équipe PFE</strong><small>Avancez ensemble</small></span>
+                </div>
             </div>
 
-            <h1>Bienvenue !</h1>
-            <p class="subtitle">Connectez-vous à votre espace Compass</p>
-
-            {% if error %}
-                <div class="alert alert-danger rounded-3">
-                    <i class="bi bi-exclamation-circle"></i>
-                    {{ error.messageKey|trans(error.messageData, 'security') }}
+            <div class="login-story-content">
+                <span class="login-kicker">CAP SUR VOTRE AVENIR</span>
+                <h2>Votre projet,<br><em>votre trajectoire.</em></h2>
+                <p>De la première idée à la soutenance, retrouvez votre parcours PFE dans un espace clair, collaboratif et fait pour avancer.</p>
+                <div class="login-traits">
+                    <span><i class="bi bi-signpost-2"></i> Un parcours guidé</span>
+                    <span><i class="bi bi-lightning-charge"></i> Tout au même endroit</span>
                 </div>
-            {% endif %}
+            </div>
 
-            {% if app.user %}
-                <div class="alert alert-info">
-                    Vous êtes connecté en tant que
-                    {{ app.user.userIdentifier }}.
-                    <a href="{{ path('app_logout') }}">Se déconnecter</a>
-                </div>
-            {% endif %}
+            <div class="login-story-foot">© {{ 'now'|date('Y') }} Compass · Construisez la suite.</div>
+        </aside>
 
-            <form method="post">
+        <section class="login-panel" aria-labelledby="login-title">
+            <div class="login-card">
+                <div class="login-icon"><i class="bi bi-person-lock"></i></div>
+                <h1 id="login-title">Bienvenue !</h1>
+                <p class="subtitle">Connectez-vous à votre espace Compass</p>
 
-                <div class="mb-3">
-                    <label for="username" class="form-label">
-                        Adresse e-mail
-                    </label>
-                    <input
+                {% if error %}
+                    <div class="alert alert-danger rounded-3" role="alert">
+                        <i class="bi bi-exclamation-circle"></i>
+                        {{ error.messageKey|trans(error.messageData, 'security') }}
+                    </div>
+                {% endif %}
+
+                {% if app.user %}
+                    <div class="alert alert-info" role="status">
+                        Vous êtes connecté en tant que {{ app.user.userIdentifier }}.
+                        <a href="{{ path('app_logout') }}">Se déconnecter</a>
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Adresse e-mail</label>
+                        <input
                             type="email"
                             value="{{ last_username }}"
                             name="_username"
@@ -163,50 +74,57 @@
                             autocomplete="email"
                             required
                             autofocus
-                    >
-                </div>
+                        >
+                    </div>
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">
-                        Mot de passe
-                    </label>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <div class="input-group" data-controller="password-visibility">
+                            <input
+                                type="password"
+                                name="_password"
+                                id="password"
+                                class="form-control"
+                                placeholder="Entrez votre mot de passe"
+                                autocomplete="current-password"
+                                data-password-visibility-target="input"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="login-password-toggle"
+                                data-password-visibility-target="button"
+                                data-action="password-visibility#toggle"
+                                aria-label="Afficher le mot de passe"
+                                aria-pressed="false"
+                                aria-controls="password"
+                                title="Afficher le mot de passe"
+                            >
+                                <i class="bi bi-eye" data-password-visibility-target="icon" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
                     <input
-                            type="password"
-                            name="_password"
-                            id="password"
-                            class="form-control"
-                            placeholder="Entrez votre mot de passe"
-                            autocomplete="current-password"
-                            required
-                    >
-                </div>
-
-                <input
                         type="hidden"
                         name="_csrf_token"
                         data-controller="csrf-protection"
                         value="{{ csrf_token('authenticate') }}"
-                >
+                    >
 
-                <button type="submit" class="btn-login">
-                    <i class="bi bi-box-arrow-in-right me-2"></i>
-                    Se connecter
-                </button>
+                    <button type="submit" class="btn-login">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>
+                        Se connecter
+                    </button>
+                </form>
 
-            </form>
-
-            <div class="register-link">
-                <a href="{{ path('app_landing') }}">
-                    <i class="bi bi-arrow-left"></i> Retour à l'accueil
-                </a>
-                <span class="mx-2">|</span>
-                Pas encore de compte ?
-                <a href="{{ path('app_register') }}">
-                    Créer un compte étudiant
-                </a>
+                <div class="register-link">
+                    <a href="{{ path('app_landing') }}"><i class="bi bi-arrow-left"></i> Retour à l'accueil</a>
+                    <span class="mx-2">·</span>
+                    Pas encore de compte ?
+                    <a href="{{ path('app_register') }}">Créer un compte étudiant</a>
+                </div>
             </div>
-
-        </div>
+        </section>
     </div>
-
 {% endblock %}

@@ -220,10 +220,13 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col">
-                <h1>Bienvenue, {{ app.user.firstName }} 👋</h1>
+                <span class="dashboard-eyebrow">Votre espace de pilotage</span>
+                <h1>Bonjour, {{ app.user.firstName }} 👋</h1>
                 <p>
                     {% if isAdmin %}
                         Tableau de bord administrateur
+                    {% elseif isAdministration %}
+                        Espace administration
                     {% elseif isStudent %}
                         Espace étudiant
                     {% elseif isAcademic %}
@@ -236,7 +239,7 @@
                 </p>
             </div>
             <div class="col-auto">
-                <span class="badge bg-light text-dark px-3 py-2" style="font-size:14px;">
+                <span class="badge dashboard-date px-3 py-2">
                     <i class="bi bi-calendar3"></i>
                     {{ 'now'|date('d F Y') }}
                 </span>
@@ -245,7 +248,8 @@
     </div>
 </div>
 
-<div class="container" style="margin-top: -30px;">
+<div class="container dashboard-content" style="margin-top: -30px;">
+    {% if isStaffDashboard %}
     <div class="row g-4 mb-4">
         <div class="col-6 col-lg-4">
             <div class="stat-card">
@@ -347,6 +351,29 @@
             </div>
         </div>
     </div>
+    {% else %}
+    <div class="row g-4 mb-4">
+        {% if isStudent %}
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_pfe_my') }}"><div class="stat-card"><div class="icon-wrapper icon-blue"><i class="bi bi-file-earmark-text"></i></div><div class="stat-value">{{ roleStats.pfeSubjects }}</div><div class="stat-label">Sujets PFE</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_application_mine') }}"><div class="stat-card"><div class="icon-wrapper icon-orange"><i class="bi bi-envelope-paper"></i></div><div class="stat-value">{{ roleStats.applicationsPending }}</div><div class="stat-label">Candidatures en attente</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_milestone_my') }}"><div class="stat-card"><div class="icon-wrapper icon-purple"><i class="bi bi-flag"></i></div><div class="stat-value">{{ roleStats.milestonesPending }}</div><div class="stat-label">Jalons non terminés</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_risk_index') }}"><div class="stat-card"><div class="icon-wrapper icon-red"><i class="bi bi-shield-exclamation"></i></div><div class="stat-value">{{ latestRiskScore ? latestRiskScore.score ~ '/100' : '—' }}</div><div class="stat-label">Dernier score de risque</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_convention_my_student') }}"><div class="stat-card"><div class="icon-wrapper icon-teal"><i class="bi bi-file-earmark-check"></i></div><div class="stat-value">{{ roleStats.conventionsPending }}</div><div class="stat-label">Conventions en cours</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_defense_index') }}"><div class="stat-card"><div class="icon-wrapper icon-green"><i class="bi bi-megaphone"></i></div><div class="stat-value">{{ roleStats.upcomingDefenses }}</div><div class="stat-label">Soutenances à venir</div></div></a></div>
+        {% elseif isAcademic %}
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_pfe_my') }}"><div class="stat-card"><div class="icon-wrapper icon-blue"><i class="bi bi-file-earmark-text"></i></div><div class="stat-value">{{ roleStats.pfeSubjects }}</div><div class="stat-label">Sujets encadrés</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_milestone_supervisor') }}"><div class="stat-card"><div class="icon-wrapper icon-green"><i class="bi bi-mortarboard"></i></div><div class="stat-value">{{ roleStats.students }}</div><div class="stat-label">Étudiants suivis</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_milestone_supervisor') }}"><div class="stat-card"><div class="icon-wrapper icon-orange"><i class="bi bi-inbox"></i></div><div class="stat-value">{{ roleStats.deliverablesPending }}</div><div class="stat-label">Livrables à évaluer</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_convention_my_academic') }}"><div class="stat-card"><div class="icon-wrapper icon-purple"><i class="bi bi-file-earmark-check"></i></div><div class="stat-value">{{ roleStats.conventionsPending }}</div><div class="stat-label">Conventions à valider</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_risk_index') }}"><div class="stat-card"><div class="icon-wrapper icon-red"><i class="bi bi-shield-exclamation"></i></div><div class="stat-value">{{ roleStats.studentsAtRisk }}</div><div class="stat-label">Étudiants à risque</div></div></a></div>
+        {% elseif isCompanySupervisor %}
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_pfe_my') }}"><div class="stat-card"><div class="icon-wrapper icon-blue"><i class="bi bi-file-earmark-text"></i></div><div class="stat-value">{{ roleStats.projects }}</div><div class="stat-label">Projets PFE</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_offer_index') }}"><div class="stat-card"><div class="icon-wrapper icon-purple"><i class="bi bi-briefcase"></i></div><div class="stat-value">{{ roleStats.offers }}</div><div class="stat-label">Offres de l’entreprise</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_application_company') }}"><div class="stat-card"><div class="icon-wrapper icon-orange"><i class="bi bi-envelope-paper"></i></div><div class="stat-value">{{ roleStats.applicationsPending }}</div><div class="stat-label">Candidatures à traiter</div></div></a></div>
+            <div class="col-6 col-lg-3"><a class="text-decoration-none" href="{{ path('app_convention_my_company') }}"><div class="stat-card"><div class="icon-wrapper icon-green"><i class="bi bi-file-earmark-check"></i></div><div class="stat-value">{{ roleStats.conventionsPending }}</div><div class="stat-label">Conventions à valider</div></div></a></div>
+        {% endif %}
+    </div>
+    {% endif %}
 
     {# ==================== ADMIN SECTION ==================== #}
     {% if isAdmin %}
@@ -386,6 +413,14 @@
                     <i class="bi bi-shield-exclamation"></i>
                     Score de risque
                 </a>
+                <a class="quick-action-btn" href="{{ path('app_defense_index') }}">
+                    <i class="bi bi-megaphone"></i>
+                    Gérer les soutenances
+                </a>
+                <a class="quick-action-btn" href="{{ path('app_convention_index') }}">
+                    <i class="bi bi-file-earmark-check"></i>
+                    Gérer les conventions
+                </a>
                 <a class="quick-action-btn" href="{{ path('admin_user_index') }}">
                     <i class="bi bi-people"></i>
                     Gérer les utilisateurs
@@ -399,7 +434,7 @@
                     <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
                         <span class="text-muted">Taux d'activation</span>
                         <span class="fw-bold" style="color:#22c55e;">
-                            {% if stats.users > 0 %}100{% else %}0{% endif %}%
+                            {% if stats.users > 0 %}{{ (stats.activeUsers / stats.users * 100)|round }}{% else %}0{% endif %}%
                         </span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center p-3" style="background:#f8faff; border-radius:12px;">
@@ -439,6 +474,34 @@
                         <span class="fw-bold" style="color:#9333ea;">{{ stats.riskAverage }}</span>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if isAdministration %}
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="quick-actions">
+                <h5><i class="bi bi-lightning"></i> Actions de l’administration</h5>
+                <a class="quick-action-btn" href="{{ path('app_convention_my_administration') }}">
+                    <i class="bi bi-file-earmark-check"></i>
+                    Conventions à valider ({{ roleStats.conventionsPending }})
+                </a>
+                <a class="quick-action-btn" href="{{ path('app_defense_index') }}">
+                    <i class="bi bi-megaphone"></i>
+                    Consulter et publier les soutenances
+                </a>
+                <a class="quick-action-btn" href="{{ path('app_risk_index') }}">
+                    <i class="bi bi-shield-exclamation"></i>
+                    Consulter les risques étudiants
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="quick-actions">
+                <h5><i class="bi bi-clipboard-check"></i> À traiter</h5>
+                <p class="mb-0 text-muted">{{ roleStats.conventionsPending }} convention(s) attendent la validation finale.</p>
             </div>
         </div>
     </div>
@@ -485,7 +548,7 @@
                         </div>
                         {% endif %}
                         <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
+                            <a href="{{ path('app_pfe_my_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
                                 <i class="bi bi-eye"></i> Voir les détails
                             </a>
                         </div>
@@ -562,7 +625,7 @@
                         <p class="text-muted mb-2" style="font-size:14px;">{{ pfe.description|slice(0, 150) }}{% if pfe.description|length > 150 %}...{% endif %}</p>
                         {% endif %}
                         <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
+                            <a href="{{ path('app_pfe_my_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
                                 <i class="bi bi-eye"></i> Voir les détails
                             </a>
                         </div>
@@ -646,7 +709,7 @@
                         <p class="text-muted mb-2" style="font-size:14px;">{{ pfe.description|slice(0, 150) }}{% if pfe.description|length > 150 %}...{% endif %}</p>
                         {% endif %}
                         <div class="pfe-actions mt-3">
-                            <a href="{{ path('app_pfe_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
+                            <a href="{{ path('app_pfe_my_show', {id: pfe.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600;">
                                 <i class="bi bi-eye"></i> Voir les détails
                             </a>
                         </div>

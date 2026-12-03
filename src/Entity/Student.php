@@ -26,11 +26,15 @@ class Student extends User
     #[ORM\OneToMany(mappedBy: 'student', targetEntity: PfeSubject::class, orphanRemoval: true)]
     private Collection $pfeSubjects;
 
+    #[ORM\OneToMany(mappedBy: 'student', targetEntity: StudentSkill::class, cascade: ['persist'], orphanRemoval: true)]
+    private Collection $skills;
+
     public function __construct()
     {
         parent::__construct();
         $this->setRoles(['ROLE_STUDENT']);
         $this->pfeSubjects = new ArrayCollection();
+        $this->skills = new ArrayCollection();
     }
 
     public function getStudentNumber(): ?string { return $this->studentNumber; }
@@ -48,4 +52,8 @@ class Student extends User
     public function getPfeSubjects(): Collection { return $this->pfeSubjects; }
     public function addPfeSubject(PfeSubject $pfe): static { if (!$this->pfeSubjects->contains($pfe)) { $this->pfeSubjects->add($pfe); $pfe->setStudent($this); } return $this; }
     public function removePfeSubject(PfeSubject $pfe): static { if ($this->pfeSubjects->removeElement($pfe)) { if ($pfe->getStudent() === $this) { $pfe->setStudent(null); } } return $this; }
+
+    public function getSkills(): Collection { return $this->skills; }
+    public function addSkill(StudentSkill $skill): static { if (!$this->skills->contains($skill)) { $this->skills->add($skill); $skill->setStudent($this); } return $this; }
+    public function removeSkill(StudentSkill $skill): static { $this->skills->removeElement($skill); return $this; }
 }

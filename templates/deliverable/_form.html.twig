@@ -20,39 +20,6 @@
         <div class="form-text">Formats acceptés : PDF, DOC, DOCX, ZIP, TXT (max 10 Mo)</div>
     </div>
 
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            {{ form_label(form.version, null, {'label_attr': {'class': 'form-label'}}) }}
-            {{ form_widget(form.version, {'attr': {'class': 'form-control'}}) }}
-            {{ form_errors(form.version) }}
-        </div>
-        <div class="col-md-6 mb-3">
-            {{ form_label(form.status, null, {'label_attr': {'class': 'form-label'}}) }}
-            {{ form_widget(form.status, {'attr': {'class': 'form-select'}}) }}
-            {{ form_errors(form.status) }}
-        </div>
-    </div>
-
-    <div class="mb-3">
-        {{ form_label(form.evaluatorComments, null, {'label_attr': {'class': 'form-label'}}) }}
-        {{ form_widget(form.evaluatorComments, {'attr': {'class': 'form-control'}}) }}
-        {{ form_errors(form.evaluatorComments) }}
-    </div>
-
-    <div class="mb-3">
-        {{ form_label(form.score, null, {'label_attr': {'class': 'form-label'}}) }}
-        {{ form_widget(form.score, {'attr': {'class': 'form-control'}}) }}
-        {{ form_errors(form.score) }}
-    </div>
-
-    {% if form.milestone is defined %}
-    <div class="mb-3">
-        {{ form_label(form.milestone, null, {'label_attr': {'class': 'form-label'}}) }}
-        {{ form_widget(form.milestone, {'attr': {'class': 'form-select'}}) }}
-        {{ form_errors(form.milestone) }}
-    </div>
-    {% endif %}
-
     <div class="d-flex justify-content-end gap-2 mt-4">
         <a href="{{ path('app_milestone_show', {id: milestone.id}) }}" class="btn btn-secondary">Annuler</a>
         <button type="submit" class="btn btn-primary">

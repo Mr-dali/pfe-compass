@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Commenter le sujet PFE{% endblock %}
+{% block body %}
+<div class="container py-4">
+    <h1 class="h3 mb-3">Commenter « {{ pfeSubject.title }} »</h1>
+    {{ form_start(form) }}
+        {{ form_row(form.content) }}
+        <button class="btn btn-primary">Publier le commentaire</button>
+        <a class="btn btn-outline-secondary" href="{{ path('app_pfe_my_show', {id: pfeSubject.id}) }}">Annuler</a>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

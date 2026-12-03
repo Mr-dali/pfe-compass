@@ -9,7 +9,7 @@
             <div class="data-card">
                 <div class="page-header">
                     <h2 class="mb-1">Nouveau jalon</h2>
-                    <p class="mb-0 text-white-50">Créer un jalon de suivi pour un PFE</p>
+                    <p class="mb-0 text-white-50">PFE : {{ pfeSubject.title }}</p>
                 </div>
                 {% include 'milestone/_form.html.twig' with {'button_label': 'Créer le jalon'} %}
             </div>

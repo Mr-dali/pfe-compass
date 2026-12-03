@@ -6,12 +6,16 @@ use App\Entity\Notification;
 use App\Entity\User;
 use App\Repository\NotificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 class NotificationService
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private NotificationRepository $notificationRepo
+        private NotificationRepository $notificationRepo,
+        private MailerInterface $mailer,
     ) {
     }
 
@@ -26,6 +30,11 @@ class NotificationService
         ?string $relatedEntity = null,
         ?int $relatedId = null
     ): Notification {
+        $emailAddress = $user->getEmail();
+        if ($emailAddress === null || $emailAddress === '') {
+            throw new \LogicException('Une adresse e-mail est nécessaire pour envoyer la notification.');
+        }
+
         $notification = new Notification();
         $notification->setUser($user);
         $notification->setType($type);
@@ -35,6 +44,15 @@ class NotificationService
         $notification->setRelatedId($relatedId);
         $this->em->persist($notification);
         $this->em->flush();
+
+        $this->mailer->send(
+            (new Email())
+                ->from(new Address('no-reply@pfe-compass.test', 'PFE Compass'))
+                ->to($emailAddress)
+                ->subject($title)
+                ->text($message),
+        );
+
         return $notification;
     }
 

@@ -97,19 +97,20 @@
                             <small class="text-muted">{{ convention.createdAt|date('d/m/Y') }}</small>
                         </td>
                         <td class="text-end">
-                            {% if convention.workflowPlace == 'draft' %}
+                            <a class="btn btn-action btn-outline-primary me-1" href="{{ path('app_convention_my_show', {id: convention.id}) }}">Détails</a>
+                            {% if convention.workflowPlace == 'submitted' %}
                             <button type="button" class="btn btn-action btn-success me-1" data-bs-toggle="modal" data-bs-target="#validateModal{{ convention.id }}">
                                 <i class="bi bi-check-lg"></i> Valider
                             </button>
                             <button type="button" class="btn btn-action btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ convention.id }}">
-                                <i class="bi bi-x-lg"></i> Rejeter
+                                <i class="bi bi-arrow-return-left"></i> Demander correction
                             </button>
                             {% endif %}
                         </td>
                     </tr>
 
                     <!-- Validate Modal -->
-                    {% if convention.workflowPlace == 'draft' %}
+                    {% if convention.workflowPlace == 'submitted' %}
                     <div class="modal fade" id="validateModal{{ convention.id }}" tabindex="-1">
                         <div class="modal-dialog">
                             <div class="modal-content" style="border-radius:16px;">
@@ -138,18 +139,18 @@
                         <div class="modal-dialog">
                             <div class="modal-content" style="border-radius:16px;">
                                 <div class="modal-header" style="background: linear-gradient(135deg, #dc2626, #b91c1c); color:white;">
-                                    <h5 class="modal-title"><i class="bi bi-x-circle"></i> Rejeter la convention</h5>
+                                    <h5 class="modal-title"><i class="bi bi-arrow-return-left"></i> Demander une correction</h5>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                 </div>
                                 <div class="modal-body">
                                     <form action="{{ path('app_convention_company_reject', {id: convention.id}) }}" method="post">
                                         <input type="hidden" name="token" value="{{ csrf_token('reject') }}">
                                         <div class="mb-3">
-                                            <label class="form-label">Motif du rejet</label>
-                                            <textarea name="comments" class="form-control" rows="3" placeholder="Expliquez le motif du rejet..." required></textarea>
+                                            <label class="form-label">Motif de correction</label>
+                                            <textarea name="comments" class="form-control" rows="3" placeholder="Expliquez les modifications attendues..." required></textarea>
                                         </div>
                                         <button type="submit" class="btn btn-danger w-100">
-                                            <i class="bi bi-x-lg"></i> Rejeter
+                                            <i class="bi bi-arrow-return-left"></i> Demander une correction
                                         </button>
                                     </form>
                                 </div>

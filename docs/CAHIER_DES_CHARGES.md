@@ -161,7 +161,7 @@ aucune dépendance n'a été modifiée. La commande Composer a signalé 39 avis 
 15 dépendances; leur examen et une éventuelle mise à niveau sont hors de la phase B.
 
 La création effective d'une convention après acceptation, les contrôles d'appartenance de stage et
-l'activation du workflow de convention restent à traiter en phase C.
+l'activation du workflow de convention sont traités en phase C.
 
 ### Vérifications phase B
 
@@ -173,3 +173,28 @@ l'activation du workflow de convention restent à traiter en phase C.
 - `php vendor/bin/phpunit` : 7 tests, 25 assertions, OK.
 - `php bin/console doctrine:fixtures:load --append --no-interaction` : fixtures chargées sans purge.
 - `composer check-platform-reqs` : PHP 8.2 et extensions requises vérifiés.
+
+## Phase C - Convention et workflow à trois niveaux
+
+- BF-11 : l'étudiant crée et modifie uniquement le brouillon de convention associé à son stage en
+  attente; les données étudiant/entreprise ne sont pas éditables depuis le formulaire. La soumission
+  est protégée par CSRF et appartient au propriétaire du stage.
+- BF-12 : validations séquentielles par le superviseur de l'entreprise, l'encadrant académique assigné,
+  puis `ROLE_ADMINISTRATION`. La validation finale fait passer le stage à `ACTIVE`.
+- BF-13 : l'étudiant peut annuler une convention en `DRAFT` ou `SUBMITTED`; les réviseurs peuvent
+  demander une correction obligatoire par commentaire, ce qui retourne la convention à `DRAFT`.
+- Les transitions, acteurs, états avant/après, commentaires et horodatages sont conservés dans
+  `AgreementValidation`. L'historique est visible aux acteurs autorisés; les conventions associées à
+  un stage ou à un historique ne sont pas supprimables via l'interface d'administration.
+- Le superviseur d'entreprise est limité aux conventions de son entreprise; l'encadrant académique
+  est limité à celui assigné au dossier PFE actif/proposé de l'étudiant.
+- La migration `Version20261203205433` lie chaque convention à un stage et crée l'historique; les
+  anciens statuts de workflow sont convertis vers les états actuels.
+
+### Vérifications phase C
+
+- PHPUnit : 15 tests, 57 assertions, OK.
+- `lint:container` : OK.
+- `lint:twig templates` : 81 fichiers valides.
+- `doctrine:schema:validate` : mappings corrects et base synchronisée après migration.
+- `doctrine:migrations:status` : 10 migrations exécutées, aucune en attente.

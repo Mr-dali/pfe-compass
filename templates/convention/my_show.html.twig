@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ convention.title }} — Convention{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h1 class="h2">{{ convention.title }}</h1>
+            <p class="text-muted mb-0">{{ convention.student.fullName }} · {{ convention.company.name }}</p>
+        </div>
+        <span class="badge {{ convention.statusBadgeClass }} fs-6">{{ convention.statusLabel }}</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h5">Contenu de la convention</h2>
+                    <div class="text-break" style="white-space:pre-wrap">{{ convention.content }}</div>
+                    {% if convention.startDate or convention.endDate %}
+                        <hr>
+                        <div class="row">
+                            <div class="col-sm-6"><strong>Début :</strong> {{ convention.startDate ? convention.startDate|date('d/m/Y') : '—' }}</div>
+                            <div class="col-sm-6"><strong>Fin :</strong> {{ convention.endDate ? convention.endDate|date('d/m/Y') : '—' }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Historique des décisions</h2>
+                    {% if convention.decisions is empty %}
+                        <p class="text-muted mb-0">Aucune décision enregistrée.</p>
+                    {% else %}
+                        <ol class="list-group list-group-numbered list-group-flush">
+                            {% for decision in convention.decisions %}
+                                <li class="list-group-item px-0">
+                                    <div class="d-flex justify-content-between gap-3">
+                                        <strong>{{ decision.transition|replace({'_': ' '})|capitalize }}</strong>
+                                        <small class="text-muted">{{ decision.createdAt|date('d/m/Y H:i') }}</small>
+                                    </div>
+                                    <div class="text-muted">{{ decision.actor.fullName }} · {{ decision.fromPlace }} → {{ decision.toPlace }}</div>
+                                    {% if decision.comment %}<p class="mb-0 mt-1">{{ decision.comment }}</p>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            {% if is_granted('CONVENTION_EDIT', convention) %}
+                <a class="btn btn-outline-primary w-100 mb-2" href="{{ path('app_convention_student_edit', {id: convention.id}) }}">Modifier le brouillon</a>
+            {% endif %}
+            {% if is_granted('CONVENTION_SUBMIT', convention) %}
+                <form method="post" action="{{ path('app_convention_student_submit', {id: convention.id}) }}" class="mb-2">
+                    <input type="hidden" name="token" value="{{ csrf_token('submit-convention-' ~ convention.id) }}">
+                    <button class="btn btn-primary w-100" type="submit">Soumettre la convention</button>
+                </form>
+            {% endif %}
+            {% if is_granted('CONVENTION_CANCEL', convention) %}
+                <form method="post" action="{{ path('app_convention_student_cancel', {id: convention.id}) }}" onsubmit="return confirm('Annuler cette convention ?')">
+                    <input type="hidden" name="token" value="{{ csrf_token('cancel-convention-' ~ convention.id) }}">
+                    <button class="btn btn-outline-danger w-100" type="submit">Annuler</button>
+                </form>
+            {% endif %}
+            {% if is_granted('CONVENTION_COMPANY_APPROVE', convention) %}
+                <form method="post" action="{{ path('app_convention_company_validate', {id: convention.id}) }}" class="mt-3">
+                    <input type="hidden" name="token" value="{{ csrf_token('validate') }}">
+                    <label class="form-label" for="company-comments">Commentaire (facultatif)</label>
+                    <textarea class="form-control mb-2" id="company-comments" name="comments" rows="3"></textarea>
+                    <button class="btn btn-success w-100" type="submit">Valider par l’entreprise</button>
+                </form>
+            {% endif %}
+            {% if is_granted('CONVENTION_ACADEMIC_APPROVE', convention) %}
+                <form method="post" action="{{ path('app_convention_academic_validate', {id: convention.id}) }}" class="mt-3">
+                    <input type="hidden" name="token" value="{{ csrf_token('validate') }}">
+                    <label class="form-label" for="academic-comments">Commentaire (facultatif)</label>
+                    <textarea class="form-control mb-2" id="academic-comments" name="comments" rows="3"></textarea>
+                    <button class="btn btn-success w-100" type="submit">Valider par l’encadrant</button>
+                </form>
+            {% endif %}
+            {% if is_granted('CONVENTION_ADMIN_APPROVE', convention) %}
+                <form method="post" action="{{ path('app_convention_admin_validate', {id: convention.id}) }}" class="mt-3">
+                    <input type="hidden" name="token" value="{{ csrf_token('validate') }}">
+                    <label class="form-label" for="admin-comments">Commentaire (facultatif)</label>
+                    <textarea class="form-control mb-2" id="admin-comments" name="comments" rows="3"></textarea>
+                    <button class="btn btn-success w-100" type="submit">Validation finale</button>
+                </form>
+            {% endif %}
+            {% if is_granted('CONVENTION_REQUEST_CORRECTION', convention) %}
+                {% if convention.workflowPlace == 'submitted' %}
+                    {% set correction_path = path('app_convention_company_reject', {id: convention.id}) %}
+                {% elseif convention.workflowPlace == 'company_approved' %}
+                    {% set correction_path = path('app_convention_academic_reject', {id: convention.id}) %}
+                {% else %}
+                    {% set correction_path = path('app_convention_admin_correction', {id: convention.id}) %}
+                {% endif %}
+                <form method="post" action="{{ correction_path }}" class="mt-3">
+                    <input type="hidden" name="token" value="{{ csrf_token('reject') }}">
+                    <label class="form-label" for="correction-comments">Motif de correction requis</label>
+                    <textarea class="form-control mb-2" id="correction-comments" name="comments" rows="3" required></textarea>
+                    <button class="btn btn-outline-warning w-100" type="submit">Demander une correction</button>
+                </form>
+            {% endif %}
+            {% if is_granted('ROLE_COMPANY_SUPERVISOR') %}
+                <a class="btn btn-link mt-3" href="{{ path('app_convention_my_company') }}">Retour aux conventions</a>
+            {% elseif is_granted('ROLE_ACADEMIC_SUPERVISOR') %}
+                <a class="btn btn-link mt-3" href="{{ path('app_convention_my_academic') }}">Retour aux conventions</a>
+            {% elseif is_granted('ROLE_ADMINISTRATION') %}
+                <a class="btn btn-link mt-3" href="{{ path('app_convention_my_administration') }}">Retour aux conventions</a>
+            {% elseif is_granted('ROLE_ADMIN') %}
+                <a class="btn btn-link mt-3" href="{{ path('app_convention_index') }}">Retour aux conventions</a>
+            {% else %}
+                <a class="btn btn-link mt-3" href="{{ path('app_convention_my_student') }}">Retour aux conventions</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

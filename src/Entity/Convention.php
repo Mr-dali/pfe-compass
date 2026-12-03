@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\ConventionRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -60,6 +62,15 @@ class Convention
     #[ORM\JoinColumn(nullable: true)]
     private ?CompanySupervisor $companySupervisor = null;
 
+    #[ORM\OneToOne(inversedBy: 'convention')]
+    #[ORM\JoinColumn(nullable: true, unique: true, onDelete: 'SET NULL')]
+    private ?Internship $internship = null;
+
+    /** @var Collection<int, AgreementValidation> */
+    #[ORM\OneToMany(mappedBy: 'convention', targetEntity: AgreementValidation::class, cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    private Collection $decisions;
+
     #[ORM\Column(type: 'date', nullable: true)]
     private ?\DateTimeInterface $startDate = null;
 
@@ -75,6 +86,7 @@ class Convention
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
+        $this->decisions = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -121,6 +133,30 @@ class Convention
     public function getCompanySupervisor(): ?CompanySupervisor { return $this->companySupervisor; }
     public function setCompanySupervisor(?CompanySupervisor $v): static { $this->companySupervisor = $v; return $this; }
 
+    public function getInternship(): ?Internship { return $this->internship; }
+    public function setInternship(?Internship $internship): static
+    {
+        $this->internship = $internship;
+        if ($internship !== null && $internship->getConvention() !== $this) {
+            $internship->setConvention($this);
+        }
+
+        return $this;
+    }
+
+    /** @return Collection<int, AgreementValidation> */
+    public function getDecisions(): Collection { return $this->decisions; }
+
+    public function addDecision(AgreementValidation $decision): static
+    {
+        if (!$this->decisions->contains($decision)) {
+            $this->decisions->add($decision);
+            $decision->setConvention($this);
+        }
+
+        return $this;
+    }
+
     public function getStartDate(): ?\DateTimeInterface { return $this->startDate; }
     public function setStartDate(?\DateTimeInterface $v): static { $this->startDate = $v; return $this; }
 
@@ -136,11 +172,11 @@ class Convention
     {
         return match ($this->workflowPlace) {
             'draft' => 'bg-secondary',
-            'company_validated' => 'bg-info text-dark',
-            'academic_validated' => 'bg-primary',
-            'admin_validated' => 'bg-warning text-dark',
-            'signed' => 'bg-success',
-            'rejected' => 'bg-danger',
+            'submitted' => 'bg-warning text-dark',
+            'company_approved' => 'bg-info text-dark',
+            'academic_approved' => 'bg-primary',
+            'validated' => 'bg-success',
+            'cancelled' => 'bg-danger',
             default => 'bg-secondary',
         };
     }
@@ -149,22 +185,22 @@ class Convention
     {
         return match ($this->workflowPlace) {
             'draft' => 'Brouillon',
-            'company_validated' => 'Validée par l\'entreprise',
-            'academic_validated' => 'Validée par l\'académique',
-            'admin_validated' => 'Validée par l\'admin',
-            'signed' => 'Signée',
-            'rejected' => 'Rejetée',
+            'submitted' => 'Soumise',
+            'company_approved' => 'Validée par l\'entreprise',
+            'academic_approved' => 'Validée par l\'académique',
+            'validated' => 'Validée',
+            'cancelled' => 'Annulée',
             default => $this->workflowPlace,
         };
     }
 
     public function isSigned(): bool
     {
-        return $this->workflowPlace === 'signed';
+        return $this->workflowPlace === 'validated';
     }
 
     public function isRejected(): bool
     {
-        return $this->workflowPlace === 'rejected';
+        return $this->workflowPlace === 'cancelled';
     }
 }

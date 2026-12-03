@@ -78,7 +78,7 @@ class HomeController extends AbstractController
                 'pfeInProgress' => $pfeSubjects->countByStatus('In Progress'),
                 'pfeCompleted' => $pfeSubjects->countByStatus('Completed'),
                 'conventions' => $conventions->count([]),
-                'conventionsSigned' => $conventions->count(['workflowPlace' => 'signed']),
+                'conventionsSigned' => $conventions->count(['workflowPlace' => 'validated']),
                 'conventionsPending' => $conventions->count(['workflowPlace' => 'draft']),
                 'milestones' => $milestones->count([]),
                 'milestonesCompleted' => $milestones->count(['status' => 'Completed']),

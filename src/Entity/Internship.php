@@ -30,6 +30,9 @@ class Internship
     #[ORM\JoinColumn(nullable: false, unique: true)]
     private ?Application $application = null;
 
+    #[ORM\OneToOne(mappedBy: 'internship', targetEntity: Convention::class)]
+    private ?Convention $convention = null;
+
     #[ORM\Column(length: 40, enumType: InternshipStatus::class)]
     private InternshipStatus $status = InternshipStatus::AWAITING_AGREEMENT;
 
@@ -90,6 +93,18 @@ class Internship
     public function setApplication(Application $application): static
     {
         $this->application = $application;
+
+        return $this;
+    }
+
+    public function getConvention(): ?Convention
+    {
+        return $this->convention;
+    }
+
+    public function setConvention(?Convention $convention): static
+    {
+        $this->convention = $convention;
 
         return $this;
     }

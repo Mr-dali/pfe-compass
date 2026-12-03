@@ -43,4 +43,20 @@ class InternshipRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /** @return list<Internship> */
+    public function findAwaitingAgreementForStudent(Student $student): array
+    {
+        return $this->createQueryBuilder('i')
+            ->leftJoin('i.convention', 'c')
+            ->addSelect('c')
+            ->where('i.student = :student')
+            ->andWhere('i.status = :status')
+            ->andWhere('c.id IS NULL')
+            ->setParameter('student', $student)
+            ->setParameter('status', InternshipStatus::AWAITING_AGREEMENT)
+            ->orderBy('i.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -6,36 +6,36 @@ framework:
                 - 'App\Entity\Convention'
             places:
                 - draft
-                - company_validated
-                - academic_validated
-                - admin_validated
-                - signed
-                - rejected
+                - submitted
+                - company_approved
+                - academic_approved
+                - validated
+                - cancelled
             transitions:
-                company_validate:
+                submit:
                     from: draft
-                    to: company_validated
-                company_reject:
+                    to: submitted
+                company_approve:
+                    from: submitted
+                    to: company_approved
+                academic_approve:
+                    from: company_approved
+                    to: academic_approved
+                admin_approve:
+                    from: academic_approved
+                    to: validated
+                company_request_correction:
+                    from: submitted
+                    to: draft
+                academic_request_correction:
+                    from: company_approved
+                    to: draft
+                admin_request_correction:
+                    from: academic_approved
+                    to: draft
+                cancel_draft:
                     from: draft
-                    to: rejected
-                academic_validate:
-                    from: company_validated
-                    to: academic_validated
-                academic_reject:
-                    from: company_validated
-                    to: draft
-                admin_validate:
-                    from: academic_validated
-                    to: admin_validated
-                admin_reject:
-                    from: academic_validated
-                    to: company_validated
-                sign:
-                    from: admin_validated
-                    to: signed
-                admin_reject_final:
-                    from: admin_validated
-                    to: rejected
-                resubmit:
-                    from: rejected
-                    to: draft
+                    to: cancelled
+                cancel_submitted:
+                    from: submitted
+                    to: cancelled

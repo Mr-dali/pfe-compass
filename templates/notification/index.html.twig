@@ -14,7 +14,11 @@
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
             <div><h1><i class="bi bi-bell"></i> Notifications</h1><p>Vos notifications récentes</p></div>
-            <button class="btn btn-light" onclick="markAllRead()"><i class="bi bi-check-all"></i> Tout marquer comme lu</button>
+            {% if unreadCount > 0 %}
+                <button class="btn btn-light" data-token="{{ csrf_token('read_all') }}" onclick="markAllRead(this)">
+                    <i class="bi bi-check-all"></i> Tout marquer comme lu
+                </button>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -41,7 +45,13 @@
                         <p class="mb-0 text-muted">{{ notif.message }}</p>
                     </div>
                     {% if not notif.isRead %}
-                    <button class="btn btn-sm btn-outline-primary" onclick="markRead({{ notif.id }})" title="Marquer comme lu">
+                    <button
+                        class="btn btn-sm btn-outline-primary"
+                        data-url="{{ path('app_notification_read', {id: notif.id}) }}"
+                        data-token="{{ csrf_token('read_' ~ notif.id) }}"
+                        onclick="markRead(this)"
+                        title="Marquer comme lu"
+                    >
                         <i class="bi bi-check"></i>
                     </button>
                     {% endif %}
@@ -52,15 +62,34 @@
     </div>
 </div>
 <script>
-function markRead(id) {
-    fetch('{{ path('app_notification_read') }}'.replace('{id}', id))
-        .then(r => r.json())
-        .then(() => location.reload());
+function submitNotificationAction(url, token) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({_token: token})
+    }).then(response => {
+        if (!response.ok) {
+            throw new Error(`Notification action failed: ${response.status}`);
+        }
+        return response.json();
+    });
 }
-function markAllRead() {
-    fetch('{{ path('app_notification_read_all') }}', {method: 'POST'})
-        .then(r => r.json())
-        .then(() => location.reload());
+
+function showNotificationActionError(error) {
+    console.error(error);
+    window.alert('Impossible de modifier les notifications. Veuillez réessayer.');
+}
+
+function markRead(button) {
+    submitNotificationAction(button.dataset.url, button.dataset.token)
+        .then(() => location.reload())
+        .catch(showNotificationActionError);
+}
+
+function markAllRead(button) {
+    submitNotificationAction('{{ path('app_notification_read_all') }}', button.dataset.token)
+        .then(() => location.reload())
+        .catch(showNotificationActionError);
 }
 </script>
 {% endblock %}

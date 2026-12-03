@@ -78,8 +78,8 @@ Application : `SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN`.
 | BF-26 | Partiel | `src/Controller/DefenseController.php`, `src/Entity/DefenseEntity.php` | Composition de jury présente comme ManyToMany non typée par rôle. |
 | BF-27 | Complet | `src/Service/DefenseScheduler.php`, `src/Controller/DefenseController.php` | Planification par créneaux communs de 15 minutes; capacité minimale de salle et conflits de salle/jury vérifiés contre le planning enregistré et les nouvelles affectations. |
 | BF-29 | Complet | `config/packages/workflow.yaml`, `src/Controller/DefenseController.php` | Publication explicite, transitions de replanification/fin, notifications aux participants et interdiction de supprimer une soutenance publiée. |
-| BF-31 | Partiel | `src/Controller/HomeController.php`, `templates/home/index.html.twig` | Dashboard par rôle présent; cartes d'actions en attente, filtres et liens à terminer. |
-| BF-33 | Partiel | `src/Service/NotificationService.php`, `src/Entity/Notification.php`, `src/Controller/NotificationController.php` | Notifications internes présentes; aucun envoi e-mail identifié ni transport dédié métier. |
+| BF-31 | Complet | `src/Controller/HomeController.php`, `templates/home/index.html.twig` | Statistiques globales réservées à l’administration; vues étudiant, académique et entreprise limitées à leur périmètre, avec indicateurs et liens d’action. |
+| BF-33 | Complet | `src/Service/NotificationService.php`, `src/Entity/Notification.php`, `src/Controller/NotificationController.php` | Notifications internes et courriels; boîte récente dans la navigation, marquage lu protégé par CSRF et livraison via le transport Mailer/Messenger configuré. |
 
 ## Écarts du modèle de données
 
@@ -104,7 +104,7 @@ audit comme entièrement disponibles.
 
 ## Failles de sécurité repérées
 
-- Aucun Voter métier (`OfferVoter`, `InternshipVoter`, `AgreementVoter`, `MilestoneVoter`, `DefenseVoter`).
+- Certains Voters métier restent à compléter (`InternshipVoter`, `AgreementVoter`); `OfferVoter`, `MilestoneVoter` et `DefenseVoter` sont présents.
 - Certaines actions font des vérifications manuelles, mais plusieurs pages contrôlent surtout un rôle.
 - Les entités concernant l'étudiant ou les encadrants sont parfois manipulables sans filtre exact dans le périmètre.
 - Les livrables sont stockés sous `public/` et sont directement accessibles.
@@ -114,10 +114,9 @@ audit comme entièrement disponibles.
 
 ## Qualité et tests
 
-- `tests/` ne contient actuellement que `tests/bootstrap.php`.
-- Aucun test PHPUnit n'est présent; aucune classe de test n'a donc été exécutée.
+- Des tests PHPUnit couvrent les workflows d'offres, conventions, jalons, livrables, risques, soutenances et notifications.
 - Aucun workflow de CI GitHub Actions identifié.
-- Aucun fichier `src/Command/app:risk:recalculate.php` ni commande de recalcul identifié.
+- La commande `app:risk:recalculate` existe et doit être planifiée quotidiennement en environnement d'exploitation.
 
 ## Plan proposé
 
@@ -252,3 +251,16 @@ l'activation du workflow de convention sont traités en phase C.
 - `lint:container` et `lint:twig templates` : OK.
 - Les pages de risque sont routées sous `/risks`, hors du préfixe `/admin` afin que le contrôle
   d’accès par ressource puisse autoriser étudiants et encadrants sans ouvrir l’administration globale.
+
+## Phase G - Tableaux de bord et notifications
+
+- BF-31 : les compteurs globaux sont réservés aux rôles d'administration et d'administrateur technique.
+  Les tableaux étudiant, encadrant académique et encadrant entreprise exposent uniquement leurs propres
+  sujets, candidatures, jalons, risques, conventions, livrables et projets, avec des liens vers les actions associées.
+- Le tableau de l'administration met en avant la file de conventions à valider et les liens de gestion;
+  le taux d'activation utilise le nombre réel de comptes actifs.
+- BF-33 : chaque notification métier reste enregistrée dans la boîte de réception et déclenche aussi
+  un courriel via la configuration Mailer existante. Les courriels sont routés vers Messenger `async`;
+  l'environnement d'exploitation doit exécuter un worker, par exemple `messenger:consume async`.
+- La navigation charge les cinq notifications récentes et le compteur non lu. Le marquage individuel
+  ou global exige une requête POST et un jeton CSRF; chaque utilisateur n'accède qu'à ses propres notifications.

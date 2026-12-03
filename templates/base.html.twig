@@ -237,13 +237,76 @@
         {% if app.user %}
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            fetch('{{ path('app_notification_count') }}')
-                .then(r => r.json())
+            const dropdown = document.getElementById('notif-dropdown');
+            const badge = document.getElementById('notif-badge');
+            const notificationsUrl = '{{ path('app_notification_index') }}';
+
+            function addText(parent, tag, className, text) {
+                const element = document.createElement(tag);
+                element.className = className;
+                element.textContent = text;
+                parent.appendChild(element);
+                return element;
+            }
+
+            fetch('{{ path('app_notification_recent') }}')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Notification request failed: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
-                    const badge = document.getElementById('notif-badge');
-                    if (badge && data.count > 0) {
-                        badge.textContent = data.count > 99 ? '99+' : data.count;
-                        badge.hidden = false;
+                    if (badge) {
+                        badge.hidden = data.unreadCount === 0;
+                        badge.textContent = data.unreadCount > 99 ? '99+' : data.unreadCount;
+                    }
+
+                    if (!dropdown) {
+                        return;
+                    }
+
+                    dropdown.replaceChildren();
+                    const header = document.createElement('li');
+                    addText(header, 'h6', 'dropdown-header', 'Notifications');
+                    dropdown.appendChild(header);
+
+                    if (data.notifications.length === 0) {
+                        const emptyItem = document.createElement('li');
+                        addText(emptyItem, 'span', 'dropdown-item text-center text-muted py-3', 'Aucune notification');
+                        dropdown.appendChild(emptyItem);
+                    }
+
+                    data.notifications.forEach(notification => {
+                        const item = document.createElement('li');
+                        const link = document.createElement('a');
+                        link.className = `dropdown-item text-wrap py-2${notification.isRead ? '' : ' fw-semibold'}`;
+                        link.href = notificationsUrl;
+                        const icon = document.createElement('i');
+                        icon.className = `bi ${notification.typeIcon} me-2`;
+                        link.appendChild(icon);
+                        addText(link, 'span', 'd-block', notification.title);
+                        addText(link, 'small', 'd-block text-muted', notification.message);
+                        addText(link, 'small', 'd-block text-secondary mt-1', notification.createdAt);
+                        item.appendChild(link);
+                        dropdown.appendChild(item);
+                    });
+
+                    const footer = document.createElement('li');
+                    const allLink = document.createElement('a');
+                    allLink.className = 'dropdown-item text-center text-primary';
+                    allLink.href = notificationsUrl;
+                    allLink.textContent = 'Voir toutes les notifications';
+                    footer.appendChild(allLink);
+                    dropdown.appendChild(footer);
+                })
+                .catch(error => {
+                    console.error(error);
+                    if (dropdown) {
+                        dropdown.replaceChildren();
+                        const errorItem = document.createElement('li');
+                        addText(errorItem, 'span', 'dropdown-item text-center text-danger py-3', 'Notifications indisponibles.');
+                        dropdown.appendChild(errorItem);
                     }
                 });
         });

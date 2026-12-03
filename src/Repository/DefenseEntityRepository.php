@@ -53,9 +53,10 @@ class DefenseEntityRepository extends ServiceEntityRepository
     public function findVisibleTo(User $user): array
     {
         return $this->createQueryBuilder('d')
+            ->innerJoin('d.pfeSubject', 'pfe')
             ->leftJoin('d.juryMembers', 'jury')
             ->andWhere('d.status IN (:statuses)')
-            ->andWhere('(d.pfeSubject.student = :user OR jury = :user)')
+            ->andWhere('(pfe.student = :user OR jury = :user)')
             ->setParameter('statuses', [
                 DefenseStatus::PUBLISHED,
                 DefenseStatus::RESCHEDULED,

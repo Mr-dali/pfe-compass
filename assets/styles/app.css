@@ -97,6 +97,10 @@ body {
     font-size: 0.88rem;
 }
 
+.app-navbar .navbar-tools .dropdown-menu {
+    position: absolute;
+}
+
 .app-navbar .notification-dropdown {
     width: min(22rem, calc(100vw - 2rem));
     max-height: 26rem;

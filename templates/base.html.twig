@@ -29,10 +29,26 @@
                         <small class="brand-caption">ESPACE PFE</small>
                     </span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Ouvrir la navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarMain">
+                <div class="navbar-tools d-flex align-items-center gap-2 ms-auto order-1 order-lg-2">
+                    <ul class="navbar-nav flex-row">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link position-relative" id="notification-toggle" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" aria-live="polite" aria-atomic="true" hidden>
+                                    0
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notif-dropdown">
+                                <li><h6 class="dropdown-header">Notifications</h6></li>
+                                <li><div class="dropdown-item text-center text-muted py-4" id="notif-loading"><i class="bi bi-hourglass-split"></i> Chargement...</div></li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Ouvrir la navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
+                <div class="collapse navbar-collapse order-2 order-lg-1" id="navbarMain">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
                             <a class="nav-link" href="{{ path('app_home') }}">
@@ -184,18 +200,6 @@
                         {% endif %}
                     </ul>
                     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-3">
-                        <li class="nav-item dropdown">
-                            <a class="nav-link position-relative" id="notification-toggle" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
-                                <i class="bi bi-bell" aria-hidden="true"></i>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" aria-live="polite" aria-atomic="true" hidden>
-                                    0
-                                </span>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notif-dropdown">
-                                <li><h6 class="dropdown-header">Notifications</h6></li>
-                                <li><div class="dropdown-item text-center text-muted py-4" id="notif-loading"><i class="bi bi-hourglass-split"></i> Chargement...</div></li>
-                            </ul>
-                        </li>
                         <li class="nav-item">
                             <span class="navbar-text text-light">
                                 <i class="bi bi-person-circle"></i>

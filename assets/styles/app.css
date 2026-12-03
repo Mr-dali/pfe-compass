@@ -879,6 +879,46 @@ body {
     box-shadow: 0 0 0 0.23rem rgba(69, 103, 232, 0.13);
 }
 
+.login-card .input-group .form-control {
+    margin-bottom: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.login-password-toggle {
+    display: inline-flex;
+    width: 3.2rem;
+    min-height: 3.15rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(36, 57, 91, 0.14);
+    border-left: 0;
+    border-radius: 0 0.85rem 0.85rem 0;
+    color: #64748b;
+    background: #f8faff;
+    cursor: pointer;
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.login-password-toggle:hover {
+    border-color: rgba(36, 57, 91, 0.2);
+    color: #4567e8;
+    background: #fff;
+}
+
+.login-password-toggle:focus-visible {
+    z-index: 3;
+    border-color: #6480ed;
+    color: #4567e8;
+    outline: 0;
+    box-shadow: 0 0 0 0.23rem rgba(69, 103, 232, 0.13);
+}
+
+.login-password-toggle i {
+    font-size: 1.05rem;
+}
+
 .btn-login {
     width: 100%;
     min-height: 3.2rem;

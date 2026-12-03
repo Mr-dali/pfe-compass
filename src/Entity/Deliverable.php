@@ -2,12 +2,14 @@
 
 namespace App\Entity;
 
+use App\Enum\DeliverableStatus;
 use App\Repository\DeliverableRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: DeliverableRepository::class)]
 #[ORM\Table(name: 'deliverable')]
+#[ORM\UniqueConstraint(name: 'uniq_deliverable_milestone_version', columns: ['milestone_id', 'version'])]
 class Deliverable
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -21,27 +23,32 @@ class Deliverable
     private ?string $description = null;
 
     #[ORM\Column(length: 255)]
-    #[Assert\NotBlank(message: 'Le fichier est obligatoire.')]
     private ?string $filePath = null;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: 255)]
     private ?string $fileName = null;
 
     #[ORM\Column(type: 'integer')]
+    #[Assert\Positive]
     private int $version = 1;
 
-    #[ORM\Column(length: 20, options: ['default' => 'Submitted'])]
-    private string $status = 'Submitted';
+    #[ORM\Column(length: 20, enumType: DeliverableStatus::class)]
+    private DeliverableStatus $status = DeliverableStatus::SUBMITTED;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $evaluatorComments = null;
 
     #[ORM\Column(type: 'float', nullable: true)]
+    #[Assert\Range(min: 0, max: 20, notInRangeMessage: 'La note doit être comprise entre 0 et 20.')]
     private ?float $score = null;
 
     #[ORM\ManyToOne(inversedBy: 'deliverables')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Milestone $milestone = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?User $evaluator = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $submittedAt;
@@ -71,8 +78,11 @@ class Deliverable
     public function getVersion(): int { return $this->version; }
     public function setVersion(int $v): static { $this->version = $v; return $this; }
 
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $v): static { $this->status = $v; return $this; }
+    public function getStatus(): DeliverableStatus { return $this->status; }
+    public function setStatus(DeliverableStatus $v): static { $this->status = $v; return $this; }
+
+    public function getEvaluator(): ?User { return $this->evaluator; }
+    public function setEvaluator(?User $v): static { $this->evaluator = $v; return $this; }
 
     public function getEvaluatorComments(): ?string { return $this->evaluatorComments; }
     public function setEvaluatorComments(?string $v): static { $this->evaluatorComments = $v; return $this; }
@@ -91,22 +101,18 @@ class Deliverable
     public function getStatusBadgeClass(): string
     {
         return match ($this->status) {
-            'Submitted' => 'bg-info text-dark',
-            'Approved' => 'bg-success',
-            'Rejected' => 'bg-danger',
-            'Under Review' => 'bg-warning text-dark',
-            default => 'bg-secondary',
+            DeliverableStatus::SUBMITTED => 'bg-info text-dark',
+            DeliverableStatus::VALIDATED => 'bg-success',
+            DeliverableStatus::REVISION_REQUESTED => 'bg-warning text-dark',
         };
     }
 
     public function getStatusLabel(): string
     {
         return match ($this->status) {
-            'Submitted' => 'Soumis',
-            'Approved' => 'Approuvé',
-            'Rejected' => 'Rejeté',
-            'Under Review' => 'En révision',
-            default => $this->status,
+            DeliverableStatus::SUBMITTED => 'Soumis',
+            DeliverableStatus::VALIDATED => 'Validé',
+            DeliverableStatus::REVISION_REQUESTED => 'Correction demandée',
         };
     }
 }

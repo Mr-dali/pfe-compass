@@ -198,3 +198,32 @@ l'activation du workflow de convention sont traités en phase C.
 - `lint:twig templates` : 81 fichiers valides.
 - `doctrine:schema:validate` : mappings corrects et base synchronisée après migration.
 - `doctrine:migrations:status` : 10 migrations exécutées, aucune en attente.
+
+## Phase D - Jalons et livrables
+
+- BF-15 : les jalons utilisent les catégories Revue de littérature, Conception, Implémentation et
+  Rapport final, avec un workflow `PLANNED -> OPEN -> SUBMITTED -> VALIDATED`, des retours
+  `REVISION_REQUESTED` et l'état `OVERDUE`. Les étudiants, encadrants et administrateurs ne voient ou
+  ne modifient que les sujets de leur périmètre.
+- BF-16 : l'étudiant dépose une nouvelle version sur un jalon ouvert, en retard ou renvoyé pour
+  correction. Les fichiers sont renommés aléatoirement et stockés sous `var/uploads/deliverables`;
+  le téléchargement passe par un contrôleur autorisé, jamais par un lien public direct.
+- BF-17 : les encadrants académique et entreprise assignés peuvent évaluer un livrable soumis,
+  attribuer une note facultative et valider ou demander une correction. Une correction exige un
+  commentaire et ouvre une nouvelle version au prochain dépôt.
+- La migration `Version20261203210418` convertit les anciens statuts et catégories, assigne des
+  versions ordonnées avant d'ajouter la contrainte unique jalon/version et ajoute les métadonnées
+  d'évaluation. Les anciens fichiers publics éventuels doivent être déplacés avec
+  `app:deliverables:secure-legacy-files`.
+- La commande `app:milestones:mark-overdue` doit être planifiée quotidiennement par le planificateur
+  de l'environnement de déploiement; aucune planification système n'est créée par l'application.
+
+### Vérifications phase D
+
+- PHPUnit : 22 tests, 80 assertions, OK.
+- `lint:container` : OK.
+- `lint:twig templates` : 81 fichiers valides.
+- `doctrine:schema:validate` : mappings corrects et schéma synchronisé après migration.
+- `doctrine:schema:update --dump-sql` : aucune mise à jour en attente.
+- `app:milestones:mark-overdue` : exécutée; aucun jalon ouvert en retard dans la base locale.
+- `app:deliverables:secure-legacy-files` : exécutée; aucun ancien fichier public dans la base locale.

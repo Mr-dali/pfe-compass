@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\AcademicSupervisor;
 use App\Entity\CompanySupervisor;
 use App\Entity\Student;
+use App\Enum\MilestoneStatus;
 use App\Repository\StudentRepository;
 use App\Repository\AcademicSupervisorRepository;
 use App\Repository\CompanyRepository;
@@ -81,7 +82,7 @@ class HomeController extends AbstractController
                 'conventionsSigned' => $conventions->count(['workflowPlace' => 'validated']),
                 'conventionsPending' => $conventions->count(['workflowPlace' => 'draft']),
                 'milestones' => $milestones->count([]),
-                'milestonesCompleted' => $milestones->count(['status' => 'Completed']),
+                'milestonesCompleted' => $milestones->count(['status' => MilestoneStatus::VALIDATED]),
                 'milestonesOverdue' => count($milestones->findOverdue()),
                 'tracks' => $tracks->count([]),
                 'users' => $users->count([]),

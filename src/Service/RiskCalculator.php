@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Deliverable;
+use App\Enum\MilestoneStatus;
 use App\Entity\Milestone;
 use App\Entity\PfeSubject;
 use App\Entity\RiskScore;
@@ -185,7 +186,7 @@ class RiskCalculator
         $overdueWeight = 0;
 
         foreach ($milestones as $milestone) {
-            if ($milestone->getStatus() !== 'Completed') {
+            if ($milestone->getStatus() !== MilestoneStatus::VALIDATED) {
                 $weight = $milestone->getWeight() ?? 1;
                 $totalWeight += $weight;
                 if ($milestone->isOverdue()) {
@@ -262,7 +263,7 @@ class RiskCalculator
 
         $rejectedCount = 0;
         foreach ($milestones as $milestone) {
-            if ($milestone->getStatus() === 'Rejected') {
+            if ($milestone->getStatus() === MilestoneStatus::REVISION_REQUESTED) {
                 $rejectedCount++;
             }
         }
@@ -289,14 +290,14 @@ class RiskCalculator
 
         $milestonesWithoutDeliverables = 0;
         foreach ($milestones as $milestone) {
-            if ($milestone->getStatus() !== 'Completed' && $milestone->getDeliverables()->count() === 0) {
+            if ($milestone->getStatus() !== MilestoneStatus::VALIDATED && $milestone->getDeliverables()->count() === 0) {
                 $milestonesWithoutDeliverables++;
             }
         }
 
         $totalActive = 0;
         foreach ($milestones as $milestone) {
-            if ($milestone->getStatus() !== 'Completed') {
+            if ($milestone->getStatus() !== MilestoneStatus::VALIDATED) {
                 $totalActive++;
             }
         }

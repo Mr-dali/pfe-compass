@@ -4,6 +4,9 @@ framework:
             type: 'workflow'
             supports:
                 - 'App\Entity\Convention'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
             places:
                 - draft
                 - submitted
@@ -39,3 +42,40 @@ framework:
                 cancel_submitted:
                     from: submitted
                     to: cancelled
+        milestone_workflow:
+            type: 'workflow'
+            supports:
+                - 'App\Entity\Milestone'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
+            initial_marking: PLANNED
+            places:
+                - PLANNED
+                - OPEN
+                - SUBMITTED
+                - VALIDATED
+                - REVISION_REQUESTED
+                - OVERDUE
+            transitions:
+                open:
+                    from: PLANNED
+                    to: OPEN
+                submit:
+                    from: OPEN
+                    to: SUBMITTED
+                submit_overdue:
+                    from: OVERDUE
+                    to: SUBMITTED
+                resubmit:
+                    from: REVISION_REQUESTED
+                    to: SUBMITTED
+                validate:
+                    from: SUBMITTED
+                    to: VALIDATED
+                request_revision:
+                    from: SUBMITTED
+                    to: REVISION_REQUESTED
+                mark_overdue:
+                    from: OPEN
+                    to: OVERDUE

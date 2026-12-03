@@ -8,9 +8,27 @@
         <div class="col-12">
             <div class="data-card">
                 <div class="page-header">
-                    <h2 class="mb-1">Jalons à évaluer</h2>
-                    <p class="mb-0 text-white-50">Livrables en attente d'évaluation</p>
+                    <h2 class="mb-1">Jalons des PFE supervisés</h2>
+                    <p class="mb-0 text-white-50">Suivi des jalons et livrables de vos sujets PFE</p>
                 </div>
+
+                {% if pfeSubjects|length > 0 %}
+                <div class="card mt-4">
+                    <div class="card-header"><h6 class="mb-0">Sujets PFE suivis</h6></div>
+                    <div class="list-group list-group-flush">
+                        {% for pfeSubject in pfeSubjects %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ pfeSubject.title }}</span>
+                                {% if is_granted('MILESTONE_CREATE', pfeSubject) %}
+                                    <a href="{{ path('app_milestone_new', {id: pfeSubject.id}) }}" class="btn btn-sm btn-outline-primary">
+                                        Créer un jalon
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
 
                 {% if milestones|length > 0 %}
                 <div class="row mt-4">

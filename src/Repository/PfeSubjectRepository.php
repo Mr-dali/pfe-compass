@@ -48,4 +48,18 @@ class PfeSubjectRepository extends ServiceEntityRepository
 
         return $subject?->getAcademicSupervisor();
     }
+
+    public function findActiveForStudent(Student $student): ?PfeSubject
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.student = :student')
+            ->andWhere('p.status IN (:statuses)')
+            ->setParameter('student', $student)
+            ->setParameter('statuses', ['Approved', 'In Progress'])
+            ->orderBy('p.updatedAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }

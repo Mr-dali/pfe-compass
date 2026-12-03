@@ -2,8 +2,11 @@
 
 namespace App\Repository;
 
+use App\Entity\AcademicSupervisor;
 use App\Entity\RiskScore;
+use App\Entity\Student;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,14 +19,36 @@ class RiskScoreRepository extends ServiceEntityRepository
         parent::__construct($registry, RiskScore::class);
     }
 
-    public function findByStudent($student): array
+    public function findByStudent(Student $student, int $threshold = 0, ?string $riskLevel = null): array
     {
-        return $this->createQueryBuilder('r')
+        $queryBuilder = $this->createQueryBuilder('r')
             ->andWhere('r.student = :student')
             ->setParameter('student', $student)
-            ->orderBy('r.lastCalculatedAt', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->orderBy('r.lastCalculatedAt', 'DESC');
+
+        return $this->applyFilters($queryBuilder, $threshold, $riskLevel)->getQuery()->getResult();
+    }
+
+    public function findByAcademicSupervisor(
+        AcademicSupervisor $supervisor,
+        int $threshold = 0,
+        ?string $riskLevel = null,
+    ): array {
+        $queryBuilder = $this->createQueryBuilder('r')
+            ->innerJoin('r.pfeSubject', 'p')
+            ->andWhere('p.academicSupervisor = :supervisor')
+            ->setParameter('supervisor', $supervisor)
+            ->orderBy('r.lastCalculatedAt', 'DESC');
+
+        return $this->applyFilters($queryBuilder, $threshold, $riskLevel)->getQuery()->getResult();
+    }
+
+    public function findWithFilters(int $threshold = 0, ?string $riskLevel = null): array
+    {
+        $queryBuilder = $this->createQueryBuilder('r')
+            ->orderBy('r.lastCalculatedAt', 'DESC');
+
+        return $this->applyFilters($queryBuilder, $threshold, $riskLevel)->getQuery()->getResult();
     }
 
     public function findAtRisk(int $threshold = 50): array
@@ -84,5 +109,22 @@ class RiskScoreRepository extends ServiceEntityRepository
             ->setParameter('threshold', $threshold)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    private function applyFilters(QueryBuilder $queryBuilder, int $threshold, ?string $riskLevel): QueryBuilder
+    {
+        if ($threshold > 0) {
+            $queryBuilder
+                ->andWhere('r.score >= :threshold')
+                ->setParameter('threshold', $threshold);
+        }
+
+        if ($riskLevel !== null) {
+            $queryBuilder
+                ->andWhere('r.riskLevel = :riskLevel')
+                ->setParameter('riskLevel', $riskLevel);
+        }
+
+        return $queryBuilder;
     }
 }

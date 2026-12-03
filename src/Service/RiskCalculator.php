@@ -3,25 +3,24 @@
 namespace App\Service;
 
 use App\Entity\Deliverable;
-use App\Enum\MilestoneStatus;
 use App\Entity\Milestone;
-use App\Entity\PfeSubject;
 use App\Entity\RiskScore;
 use App\Entity\Student;
-use App\Repository\DeliverableRepository;
-use App\Repository\MilestoneRepository;
+use App\Enum\DeliverableStatus;
+use App\Enum\MilestoneStatus;
 use App\Repository\PfeSubjectRepository;
 use App\Repository\RiskScoreRepository;
+use App\Repository\StudentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 class RiskCalculator
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private MilestoneRepository $milestoneRepo,
-        private DeliverableRepository $deliverableRepo,
+        private StudentRepository $studentRepo,
         private PfeSubjectRepository $pfeSubjectRepo,
-        private RiskScoreRepository $riskScoreRepo
+        private RiskScoreRepository $riskScoreRepo,
+        private NotificationService $notificationService,
     ) {
     }
 
@@ -37,46 +36,45 @@ class RiskCalculator
      */
     public function calculateForStudent(Student $student): RiskScore
     {
-        $pfeSubjects = $this->pfeSubjectRepo->findBy(['student' => $student]);
-        if (empty($pfeSubjects)) {
-            // No PFE subjects — low risk by default
-            $riskScore = new RiskScore();
-            $riskScore->setStudent($student);
-            $riskScore->setScore(0);
-            $riskScore->setRiskLevel('Low');
-            $riskScore->setRiskFactors([]);
-            $this->em->persist($riskScore);
-            $this->em->flush();
+        $pfeSubject = $this->pfeSubjectRepo->findActiveForStudent($student);
+        $latestRiskScore = $this->riskScoreRepo->findLatestByStudent($student);
+
+        if ($pfeSubject === null) {
+            $riskScore = $latestRiskScore !== null && $latestRiskScore->getPfeSubject() === null
+                ? $latestRiskScore
+                : new RiskScore();
+            $riskScore
+                ->setStudent($student)
+                ->setPfeSubject(null)
+                ->setScore(0)
+                ->setRiskLevel('Low')
+                ->setRiskFactors([]);
+            $this->em->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($riskScore): void {
+                $entityManager->persist($riskScore);
+            });
+
             return $riskScore;
         }
 
-        // Aggregate across all PFE subjects for this student
-        $allMilestones = [];
+        $milestones = $pfeSubject->getMilestones()->toArray();
         $allDeliverables = [];
-        $activePfeSubject = null;
-        foreach ($pfeSubjects as $pfe) {
-            if ($pfe->getStatus() === 'In Progress' || $pfe->getStatus() === 'Approved') {
-                $activePfeSubject = $pfe;
-            }
-            foreach ($pfe->getMilestones() as $milestone) {
-                $allMilestones[] = $milestone;
-                foreach ($milestone->getDeliverables() as $deliverable) {
-                    $allDeliverables[] = $deliverable;
-                }
+        foreach ($milestones as $milestone) {
+            foreach ($milestone->getDeliverables() as $deliverable) {
+                $allDeliverables[] = $deliverable;
             }
         }
 
         // Factor 1: Milestone delays (30%)
-        $delayScore = $this->calculateMilestoneDelays($allMilestones);
+        $delayScore = $this->calculateMilestoneDelays($milestones);
 
         // Factor 2: Inactivity periods (25%)
-        $inactivityScore = $this->calculateInactivity($allMilestones, $allDeliverables);
+        $inactivityScore = $this->calculateInactivity($milestones, $allDeliverables);
 
         // Factor 3: Rejected milestones (20%)
-        $rejectedScore = $this->calculateRejectedMilestones($allMilestones);
+        $rejectedScore = $this->calculateRejectedMilestones($milestones);
 
         // Factor 4: Deliverable gaps (15%)
-        $deliverableGapScore = $this->calculateDeliverableGaps($allMilestones, $allDeliverables);
+        $deliverableGapScore = $this->calculateDeliverableGaps($milestones, $allDeliverables);
 
         // Factor 5: Unanswered comments (10%)
         $commentScore = $this->calculateUnansweredComments($allDeliverables);
@@ -106,7 +104,7 @@ class RiskCalculator
                 'name' => 'Périodes d\'inactivité',
                 'score' => $inactivityScore,
                 'weight' => 25,
-                'description' => 'Le étudiant n\'a pas soumis de livrables récemment.'
+                'description' => 'L’étudiant n’a pas soumis de livrables récemment.'
             ];
         }
         if ($rejectedScore > 30) {
@@ -138,22 +136,44 @@ class RiskCalculator
         $riskLevel = $this->determineRiskLevel($totalScore);
 
         // Create or update risk score
-        $existing = $this->riskScoreRepo->findLatestByStudent($student);
-        if ($existing && $existing->getPfeSubject() === $activePfeSubject) {
-            $riskScore = $existing;
-        } else {
-            $riskScore = new RiskScore();
-            $riskScore->setStudent($student);
-            $riskScore->setPfeSubject($activePfeSubject);
-        }
-        $riskScore->setScore($totalScore);
-        $riskScore->setRiskLevel($riskLevel);
-        $riskScore->setRiskFactors($riskFactors);
-        $riskScore->setLastCalculatedAt(new \DateTime());
-        $riskScore->setUpdatedAt(new \DateTimeImmutable());
+        $existing = $latestRiskScore !== null && $latestRiskScore->getPfeSubject() === $pfeSubject
+            ? $latestRiskScore
+            : null;
+        $previousRiskLevel = $existing?->getRiskLevel();
+        $riskScore = $existing ?? new RiskScore();
+        $riskScore
+            ->setStudent($student)
+            ->setPfeSubject($pfeSubject)
+            ->setScore($totalScore)
+            ->setRiskLevel($riskLevel)
+            ->setRiskFactors($riskFactors)
+            ->setLastCalculatedAt(new \DateTimeImmutable())
+            ->setUpdatedAt(new \DateTimeImmutable());
 
-        $this->em->persist($riskScore);
-        $this->em->flush();
+        $shouldNotify = (
+            !in_array($previousRiskLevel, ['High', 'Critical'], true)
+            && in_array($riskLevel, ['High', 'Critical'], true)
+        );
+
+        $this->em->wrapInTransaction(function (EntityManagerInterface $entityManager) use (
+            $riskScore,
+            $shouldNotify,
+            $student,
+            $totalScore,
+            $riskLevel,
+        ): void {
+            $entityManager->persist($riskScore);
+
+            if ($shouldNotify) {
+                $entityManager->flush();
+                $riskScoreId = $riskScore->getId();
+                if ($riskScoreId === null) {
+                    throw new \LogicException('Persisted risk score has no database identifier.');
+                }
+
+                $this->notificationService->riskAlert($student, $totalScore, $riskLevel, $riskScoreId);
+            }
+        });
 
         return $riskScore;
     }
@@ -163,7 +183,7 @@ class RiskCalculator
      */
     public function recalculateAll(): int
     {
-        $students = $this->em->getRepository(\App\Entity\Student::class)->findAll();
+        $students = $this->studentRepo->findAll();
         $count = 0;
         foreach ($students as $student) {
             $this->calculateForStudent($student);
@@ -237,7 +257,10 @@ class RiskCalculator
             return 60;
         }
 
-        $daysSinceLastActivity = (new \DateTime())->diff($latestDate)->days;
+        $daysSinceLastActivity = max(
+            0,
+            (int) $latestDate->diff(new \DateTimeImmutable())->format('%r%a'),
+        );
 
         if ($daysSinceLastActivity <= 7) {
             return 10; // Active
@@ -319,23 +342,43 @@ class RiskCalculator
             return 0;
         }
 
-        $withComments = 0;
         $unanswered = 0;
         foreach ($deliverables as $deliverable) {
-            if ($deliverable->getEvaluatorComments() !== null && $deliverable->getEvaluatorComments() !== '') {
-                $withComments++;
-                // If there are comments but no score, it's unanswered
-                if ($deliverable->getScore() === null) {
-                    $unanswered++;
+            if (
+                $deliverable->getStatus() !== DeliverableStatus::REVISION_REQUESTED
+                || trim((string) $deliverable->getEvaluatorComments()) === ''
+            ) {
+                continue;
+            }
+
+            $wasResubmitted = false;
+            foreach ($deliverables as $candidate) {
+                if (
+                    $candidate->getMilestone() === $deliverable->getMilestone()
+                    && $candidate->getVersion() > $deliverable->getVersion()
+                    && $deliverable->getEvaluatedAt() !== null
+                    && $candidate->getSubmittedAt() > $deliverable->getEvaluatedAt()
+                ) {
+                    $wasResubmitted = true;
+                    break;
                 }
+            }
+
+            if (!$wasResubmitted) {
+                $unanswered++;
             }
         }
 
-        if ($withComments === 0) {
+        if ($unanswered === 0) {
             return 0;
         }
 
-        $ratio = $unanswered / $withComments;
+        $correctionRequests = count(array_filter(
+            $deliverables,
+            static fn (Deliverable $deliverable): bool => $deliverable->getStatus() === DeliverableStatus::REVISION_REQUESTED
+                && trim((string) $deliverable->getEvaluatorComments()) !== '',
+        ));
+        $ratio = $unanswered / $correctionRequests;
         return (int) round($ratio * 100);
     }
 

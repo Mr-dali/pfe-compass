@@ -227,3 +227,28 @@ l'activation du workflow de convention sont traités en phase C.
 - `doctrine:schema:update --dump-sql` : aucune mise à jour en attente.
 - `app:milestones:mark-overdue` : exécutée; aucun jalon ouvert en retard dans la base locale.
 - `app:deliverables:secure-legacy-files` : exécutée; aucun ancien fichier public dans la base locale.
+
+## Phase E - Moteur de risque
+
+- BF-20 : le recalcul porte sur le PFE actif de chaque étudiant (`Approved` ou `In Progress`) et
+  conserve les cinq pondérations documentées : retards (30 %), inactivité (25 %), corrections
+  demandées (20 %), livrables manquants (15 %) et retours d’évaluation non traités (10 %).
+  `app:risk:recalculate` permet le recalcul global et doit être planifiée quotidiennement.
+- Les recalculs mettent à jour le score existant d’un même étudiant/PFE; l’absence de PFE actif
+  réutilise le score sans sujet au lieu de créer un doublon à chaque exécution.
+- BF-21 : les explications des facteurs restent visibles sur le détail. Un retour avec demande de
+  correction n’est considéré comme non traité que jusqu’au dépôt d’une version ultérieure.
+  Les étudiants voient uniquement leurs scores, les encadrants académiques ceux de leurs étudiants
+  assignés; l’administration et l’administrateur technique conservent la vue globale.
+- BF-22 : une notification interne est créée lors du passage de `Low`/`Medium` vers `High`/`Critical`.
+  La mise à jour du score et l’alerte sont transactionnelles; les recalculs suivants ne répètent pas
+  l’alerte tant que le score reste à risque.
+- Le filtre de niveau et le seuil minimum du tableau sont appliqués aux résultats. Le calcul manuel
+  reste protégé par CSRF et réservé à l’administration.
+
+### Vérifications phase E
+
+- PHPUnit : 25 tests, 117 assertions, OK.
+- `lint:container` et `lint:twig templates` : OK.
+- Les pages de risque sont routées sous `/risks`, hors du préfixe `/admin` afin que le contrôle
+  d’accès par ressource puisse autoriser étudiants et encadrants sans ouvrir l’administration globale.

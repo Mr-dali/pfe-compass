@@ -14,6 +14,7 @@ use App\Enum\OfferStatus;
 use App\Repository\AcademicPeriodRepository;
 use App\Repository\InternshipRepository;
 use App\Service\ApplicationWorkflow;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use DomainException;
 use PHPUnit\Framework\TestCase;
@@ -121,5 +122,41 @@ class ApplicationWorkflowTest extends TestCase
 
         $this->expectException(DomainException::class);
         (new ApplicationWorkflow($entityManager, $periods, $internships))->accept($application);
+    }
+
+    public function testAcceptConvertsConcurrentDuplicateInternshipIntoDomainRejection(): void
+    {
+        $application = (new Application())
+            ->setStudent(new Student())
+            ->setOffer((new Offer())->setTitle('Sujet')->setDescription('Description')->setCompany(new Company()));
+        $period = (new AcademicPeriod())
+            ->setName('2026-2027')
+            ->setStartsAt(new \DateTimeImmutable('2026-09-01'))
+            ->setEndsAt(new \DateTimeImmutable('2027-08-31'));
+
+        $periods = $this->createMock(AcademicPeriodRepository::class);
+        $periods->method('findCurrent')->willReturn($period);
+        $internships = $this->createMock(InternshipRepository::class);
+        $internships->method('hasActiveForStudent')->willReturn(false);
+        $internships->method('findForStudentAndPeriod')->willReturn(null);
+
+        $uniqueConstraintViolation = $this->createMock(UniqueConstraintViolationException::class);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist')->with(self::isInstanceOf(Internship::class));
+        $entityManager->expects(self::once())
+            ->method('flush')
+            ->willThrowException($uniqueConstraintViolation);
+
+        try {
+            (new ApplicationWorkflow($entityManager, $periods, $internships))->accept($application);
+            self::fail('A duplicate internship must be rejected.');
+        } catch (DomainException $exception) {
+            self::assertSame(
+                'Cet étudiant possède déjà un stage pour la période académique active.',
+                $exception->getMessage(),
+            );
+            self::assertSame($uniqueConstraintViolation, $exception->getPrevious());
+            self::assertSame(ApplicationStatus::SUBMITTED, $application->getStatus());
+        }
     }
 }

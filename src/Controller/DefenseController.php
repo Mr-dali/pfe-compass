@@ -29,7 +29,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms', name: 'app_defense_room_index')]
     public function roomIndex(DefenseRoomRepository $repo): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
 
         return $this->render('defense/room_index.html.twig', ['rooms' => $repo->findAll()]);
     }
@@ -37,7 +37,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms/new', name: 'app_defense_room_new')]
     public function roomNew(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
         $form = $this->createForm(DefenseRoomType::class);
 
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => null]);
@@ -46,7 +46,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms/create', name: 'app_defense_room_create', methods: ['POST'])]
     public function roomCreate(Request $request, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
         $room = new DefenseRoom();
         $form = $this->createForm(DefenseRoomType::class, $room);
         $form->handleRequest($request);
@@ -64,7 +64,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms/{id}/edit', name: 'app_defense_room_edit', requirements: ['id' => '\d+'])]
     public function roomEdit(DefenseRoom $room): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
         $form = $this->createForm(DefenseRoomType::class, $room);
 
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => $room]);
@@ -73,7 +73,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms/{id}/update', name: 'app_defense_room_update', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function roomUpdate(Request $request, DefenseRoom $room, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
         $form = $this->createForm(DefenseRoomType::class, $room);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -89,7 +89,7 @@ class DefenseController extends AbstractController
     #[Route('/rooms/{id}/delete', name: 'app_defense_room_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function roomDelete(Request $request, DefenseRoom $room, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessDefenseManager();
         if (!$this->isCsrfTokenValid('delete', $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
 

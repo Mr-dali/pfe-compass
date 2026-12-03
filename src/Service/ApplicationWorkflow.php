@@ -8,6 +8,7 @@ use App\Enum\ApplicationStatus;
 use App\Enum\InternshipStatus;
 use App\Repository\AcademicPeriodRepository;
 use App\Repository\InternshipRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use DomainException;
 
@@ -58,7 +59,16 @@ class ApplicationWorkflow
 
         $application->setStatus(ApplicationStatus::ACCEPTED);
         $this->entityManager->persist($internship);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            $application->setStatus(ApplicationStatus::SUBMITTED);
+            throw new DomainException(
+                'Cet étudiant possède déjà un stage pour la période académique active.',
+                0,
+                $exception,
+            );
+        }
 
         return $internship;
     }

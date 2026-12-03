@@ -183,6 +183,19 @@
                 </div>
             </div>
             {% endif %}
+            <div class="data-card">
+                <div class="section-title"><i class="bi bi-chat-dots"></i> Commentaires</div>
+                {% for comment in pfeSubject.comments %}
+                    <div class="border-bottom py-2">
+                        <strong>{{ comment.author.fullName }}</strong>
+                        <small class="text-muted ms-2">{{ comment.createdAt|date('d/m/Y H:i') }}</small>
+                        <p class="mb-1">{{ comment.content }}</p>
+                    </div>
+                {% else %}
+                    <p class="text-muted">Aucun commentaire.</p>
+                {% endfor %}
+                <a class="btn btn-sm btn-outline-primary mt-2" href="{{ path('app_pfe_comment', {id: pfeSubject.id}) }}">Ajouter un commentaire</a>
+            </div>
         </div>
 
         <div class="col-lg-4">
@@ -196,6 +209,18 @@
                     <div class="info-label">Mis à jour le</div>
                     <div class="info-value">{{ pfeSubject.updatedAt|date('d/m/Y H:i') }}</div>
                 </div>
+            </div>
+            <div class="data-card">
+                <div class="section-title"><i class="bi bi-journal-text"></i> Journal PFE</div>
+                {% for entry in pfeSubject.journalEntries %}
+                    <div class="border-bottom py-2">
+                        <strong>{{ entry.event }}</strong>
+                        <div class="small text-muted">{{ entry.createdAt|date('d/m/Y H:i') }}{% if entry.actor %} — {{ entry.actor.fullName }}{% endif %}</div>
+                        {% if entry.details %}<div>{{ entry.details }}</div>{% endif %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Aucun événement enregistré.</p>
+                {% endfor %}
             </div>
         </div>
     </div>

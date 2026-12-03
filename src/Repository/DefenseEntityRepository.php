@@ -54,7 +54,8 @@ class DefenseEntityRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('d')
             ->innerJoin('d.pfeSubject', 'pfe')
-            ->leftJoin('d.juryMembers', 'jury')
+            ->leftJoin('d.juryAssignments', 'assignment')
+            ->leftJoin('assignment.user', 'jury')
             ->andWhere('d.status IN (:statuses)')
             ->andWhere('(pfe.student = :user OR jury = :user)')
             ->setParameter('statuses', [

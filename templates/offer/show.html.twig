@@ -82,18 +82,19 @@
                 <p style="color:#344563; line-height:1.8; white-space: pre-line;">{{ offer.description }}</p>
             </div>
 
-            {% if offer.requiredSkills %}
+            {% if offer.skillNames|length > 0 %}
             <div class="data-card">
                 <h5 style="font-weight:700; color:#172b4d; margin-bottom:20px;">
                     <i class="bi bi-tools"></i> Compétences requises
                 </h5>
                 <div class="d-flex flex-wrap gap-2">
-                    {% for skill in offer.requiredSkills|split(',') %}
+                    {% for skill in offer.skillNames %}
                         <span style="background:#e8efff; color:#3159a5; padding:6px 14px; border-radius:8px; font-size:13px; font-weight:600;">
                             {{ skill|trim }}
                         </span>
                     {% endfor %}
                 </div>
+            </div>
             </div>
             {% endif %}
         </div>

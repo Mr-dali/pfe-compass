@@ -5,11 +5,13 @@ namespace App\Tests\Service;
 use App\Entity\Deliverable;
 use App\Entity\Milestone;
 use App\Entity\StaffUser;
+use App\Entity\PfeSubject;
 use App\Enum\DeliverableStatus;
 use App\Enum\MilestoneStatus;
 use App\Repository\DeliverableRepository;
 use App\Service\DeliverableWorkflow;
 use App\Service\MilestoneWorkflow;
+use App\Service\JournalService;
 use DomainException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Workflow\Definition;
@@ -19,6 +21,25 @@ use Symfony\Component\Workflow\Workflow;
 
 class MilestoneWorkflowTest extends TestCase
 {
+    public function testWorkflowTransitionsAreRecordedInThePfeJournal(): void
+    {
+        $subject = new PfeSubject();
+        $milestone = (new Milestone())
+            ->setPfeSubject($subject)
+            ->setStatus(MilestoneStatus::PLANNED);
+        $journal = $this->createMock(JournalService::class);
+        $journal->expects(self::once())->method('record')->with(
+            $subject,
+            'Statut de jalon modifié',
+            null,
+            'PLANNED → OPEN',
+        );
+
+        (new MilestoneWorkflow($this->createWorkflow(), $journal))->open($milestone);
+
+        self::assertSame(MilestoneStatus::OPEN, $milestone->getStatus());
+    }
+
     public function testSubmissionCanBeReturnedForCorrectionAndResubmitted(): void
     {
         $milestone = (new Milestone())

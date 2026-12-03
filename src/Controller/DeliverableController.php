@@ -11,6 +11,7 @@ use App\Form\DeliverableType;
 use App\Security\DeliverableVoter;
 use App\Service\DeliverableStorage;
 use App\Service\DeliverableWorkflow;
+use App\Service\JournalService;
 use Doctrine\ORM\EntityManagerInterface;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +32,7 @@ class DeliverableController extends AbstractController
         EntityManagerInterface $em,
         DeliverableStorage $storage,
         DeliverableWorkflow $workflow,
+        JournalService $journal,
     ): Response {
         $deliverable = new Deliverable();
         $deliverable->setMilestone($milestone);
@@ -70,6 +72,7 @@ class DeliverableController extends AbstractController
 
             $milestone->addDeliverable($deliverable);
             $em->persist($deliverable);
+            $journal->record($milestone->getPfeSubject(), 'Livrable soumis', $this->currentUser(), $deliverable->getTitle());
             $em->flush();
             $this->addFlash('success', 'Livrable déposé.');
 
@@ -88,6 +91,7 @@ class DeliverableController extends AbstractController
         Request $request,
         DeliverableWorkflow $workflow,
         EntityManagerInterface $em,
+        JournalService $journal,
     ): Response {
         $this->denyAccessUnlessGranted(DeliverableVoter::EVALUATE, $deliverable);
         $form = $this->createForm(DeliverableEvaluationType::class);
@@ -115,6 +119,12 @@ class DeliverableController extends AbstractController
                 ]);
             }
 
+            $journal->record(
+                $deliverable->getMilestone()->getPfeSubject(),
+                $decision === DeliverableStatus::VALIDATED ? 'Livrable validé' : 'Correction demandée',
+                $this->currentUser(),
+                $deliverable->getTitle(),
+            );
             $em->flush();
             $this->addFlash('success', $decision === DeliverableStatus::VALIDATED ? 'Livrable validé.' : 'Correction demandée.');
 

@@ -4,8 +4,11 @@ namespace App\Controller;
 
 use App\Entity\AcademicSupervisor;
 use App\Entity\RiskScore;
+use App\Entity\RiskRule;
 use App\Entity\Student;
 use App\Repository\RiskScoreRepository;
+use App\Repository\RiskRuleRepository;
+use App\Repository\RiskSnapshotRepository;
 use App\Repository\StudentRepository;
 use App\Security\RiskScoreVoter;
 use App\Service\RiskCalculator;
@@ -64,13 +67,59 @@ class RiskScoreController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_risk_show', requirements: ['id' => '\d+'])]
-    public function show(RiskScore $riskScore): Response
+    public function show(RiskScore $riskScore, RiskSnapshotRepository $snapshots): Response
     {
         $this->denyAccessUnlessGranted(RiskScoreVoter::VIEW, $riskScore);
 
         return $this->render('risk_score/show.html.twig', [
             'riskScore' => $riskScore,
+            'snapshots' => $snapshots->findByRiskScoreNewestFirst($riskScore),
         ]);
+    }
+
+    #[Route('/rules', name: 'app_risk_rules', methods: ['GET'])]
+    public function rules(RiskRuleRepository $repo): Response
+    {
+        $this->denyUnlessRiskManager();
+
+        return $this->render('risk_score/rules.html.twig', ['rules' => $repo->findBy([], ['id' => 'ASC'])]);
+    }
+
+    #[Route('/rules/{id}', name: 'app_risk_rule_update', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function updateRule(int $id, Request $request, RiskRuleRepository $repo, \Doctrine\ORM\EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessRiskManager();
+        $rule = $repo->find($id);
+        if (!$rule instanceof RiskRule) {
+            throw $this->createNotFoundException();
+        }
+
+        $token = $request->request->get('_token');
+        $weightValue = $request->request->get('weight');
+        $weight = is_string($weightValue) && ctype_digit($weightValue) ? (int) $weightValue : -1;
+        if (!is_string($token) || !$this->isCsrfTokenValid('risk_rule_' . $id, $token)) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+        } elseif ($weight < 0 || $weight > 100) {
+            $this->addFlash('error', 'Le poids doit être compris entre 0 et 100.');
+        } else {
+            $enabled = $request->request->get('enabled') === '1';
+            $hasPositiveEnabledWeight = false;
+            foreach ($repo->findAll() as $candidate) {
+                $candidateEnabled = $candidate === $rule ? $enabled : $candidate->isEnabled();
+                $candidateWeight = $candidate === $rule ? $weight : $candidate->getWeight();
+                $hasPositiveEnabledWeight = $hasPositiveEnabledWeight || ($candidateEnabled && $candidateWeight > 0);
+            }
+
+            if (!$hasPositiveEnabledWeight) {
+                $this->addFlash('error', 'Au moins une règle active doit conserver un poids supérieur à zéro.');
+            } else {
+                $rule->setWeight($weight)->setEnabled($enabled);
+                $em->flush();
+                $this->addFlash('success', 'La règle de risque a été mise à jour.');
+            }
+        }
+
+        return $this->redirectToRoute('app_risk_rules');
     }
 
     #[Route('/recalculate', name: 'app_risk_recalculate', methods: ['POST'])]
@@ -115,5 +164,12 @@ class RiskScoreController extends AbstractController
         $this->addFlash('success', "Score de risque calculé pour {$student->getFullName()}.");
 
         return $this->redirectToRoute('app_risk_index');
+    }
+
+    private function denyUnlessRiskManager(): void
+    {
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_ADMINISTRATION')) {
+            throw $this->createAccessDeniedException();
+        }
     }
 }

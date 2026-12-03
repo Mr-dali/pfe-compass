@@ -5,6 +5,8 @@ namespace App\Entity;
 use App\Enum\DeliverableStatus;
 use App\Repository\DeliverableRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: DeliverableRepository::class)]
@@ -56,9 +58,13 @@ class Deliverable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $evaluatedAt = null;
 
+    #[ORM\OneToMany(mappedBy: 'deliverable', targetEntity: Comment::class, orphanRemoval: true)]
+    private Collection $comments;
+
     public function __construct()
     {
         $this->submittedAt = new \DateTimeImmutable();
+        $this->comments = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -97,6 +103,7 @@ class Deliverable
 
     public function getEvaluatedAt(): ?\DateTimeImmutable { return $this->evaluatedAt; }
     public function setEvaluatedAt(?\DateTimeImmutable $v): static { $this->evaluatedAt = $v; return $this; }
+    public function getComments(): Collection { return $this->comments; }
 
     public function getStatusBadgeClass(): string
     {

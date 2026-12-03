@@ -73,11 +73,20 @@ class PfeSubject
     #[ORM\OneToMany(targetEntity: DefenseEntity::class, mappedBy: 'pfeSubject', orphanRemoval: true)]
     private Collection $defenses;
 
+    #[ORM\OneToMany(mappedBy: 'pfeSubject', targetEntity: Comment::class, orphanRemoval: true)]
+    private Collection $comments;
+
+    #[ORM\OneToMany(mappedBy: 'pfeSubject', targetEntity: JournalEntry::class, orphanRemoval: true)]
+    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    private Collection $journalEntries;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->milestones = new ArrayCollection();
         $this->defenses = new ArrayCollection();
+        $this->comments = new ArrayCollection();
+        $this->journalEntries = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -189,4 +198,7 @@ class PfeSubject
         }
         return $this;
     }
+
+    public function getComments(): Collection { return $this->comments; }
+    public function getJournalEntries(): Collection { return $this->journalEntries; }
 }

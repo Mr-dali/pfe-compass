@@ -5,12 +5,16 @@ namespace App\Service;
 use App\Entity\Milestone;
 use App\Enum\MilestoneStatus;
 use DomainException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 class MilestoneWorkflow
 {
-    public function __construct(private WorkflowInterface $milestone_workflow)
-    {
+    public function __construct(
+        private WorkflowInterface $milestone_workflow,
+        private ?JournalService $journal = null,
+        private ?TokenStorageInterface $tokens = null,
+    ) {
     }
 
     public function open(Milestone $milestone): void
@@ -58,7 +62,18 @@ class MilestoneWorkflow
             throw new DomainException('Cette transition n’est pas autorisée pour le statut actuel du jalon.');
         }
 
+        $previousStatus = $milestone->getStatus();
         $this->milestone_workflow->apply($milestone, $transition);
         $milestone->setUpdatedAt(new \DateTimeImmutable());
+        $subject = $milestone->getPfeSubject();
+        if ($subject !== null && $this->journal !== null && $previousStatus !== $milestone->getStatus()) {
+            $actor = $this->tokens?->getToken()?->getUser();
+            $this->journal->record(
+                $subject,
+                'Statut de jalon modifié',
+                $actor instanceof \App\Entity\User ? $actor : null,
+                $previousStatus->value.' → '.$milestone->getStatus()->value,
+            );
+        }
     }
 }

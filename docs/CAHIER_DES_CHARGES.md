@@ -70,12 +70,12 @@ Application : `SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN`.
 | BF-15 | Partiel | `src/Entity/Milestone.php`, `src/Form/MilestoneType.php`, `src/Controller/MilestoneController.php` | CRUD présent; états et 4 types standards à aligner sur le workflow. |
 | BF-16 | Cassé | `src/Controller/MilestoneController.php`, `src/Form/DeliverableType.php`, `src/Entity/Deliverable.php` | Stockage actuel dans `public/uploads/deliverables/`, dépôt limité à l'admin, pas de contrôleur de téléchargement ni nom aléatoire sécurisé. |
 | BF-17 | Cassé | `src/Controller/MilestoneController.php` | Évaluation codée dans l'interface admin/livrable, pas de périmètre étudiant/encadrants ni de workflow jalon. |
-| BF-20 | Partiel | `src/Service/RiskCalculator.php` | Calcul présent mais pondération divergente de la SPEC, pas de `RiskRule`, pas de `RiskSnapshot`, pas de commande console. |
-| BF-21 | Partiel | `src/Entity/RiskScore.php`, `templates/risk_score/` | Facteurs JSON et affichage administrateur présents; dépendances/accès académie à renforcer. |
+| BF-20 | Partiel | `src/Service/RiskCalculator.php`, `src/Entity/RiskRule.php`, `src/Entity/RiskSnapshot.php` | Pondérations documentées désormais configurables et chaque recalcul historisé; commande quotidienne disponible. Les commentaires métier/journal restent hors modèle. |
+| BF-21 | Partiel | `src/Entity/RiskScore.php`, `src/Entity/RiskSnapshot.php`, `templates/risk_score/` | Facteurs et instantanés affichés avec périmètre existant; les autres journaux et commentaires restent à intégrer. |
 | BF-22 | Absent | Pas de service ni de règle de notification de seuil trouvé | Aucune alerte unique au passage ÉLEVÉ. |
 | BF-24 | Complet | `src/Entity/DefenseAvailability.php`, `src/Controller/DefenseController.php` | Chaque acteur du jury déclare et supprime ses disponibilités; administration peut gérer l’ensemble. Les dates passées et plages invalides sont refusées. |
 | BF-25 | Complet | `src/Entity/DefenseRoom.php`, `src/Controller/DefenseController.php` | CRUD salles présent. |
-| BF-26 | Partiel | `src/Controller/DefenseController.php`, `src/Entity/DefenseEntity.php` | Composition de jury présente comme ManyToMany non typée par rôle. |
+| BF-26 | Partiel | `src/Controller/DefenseController.php`, `src/Entity/DefenseEntity.php`, `src/Entity/JuryAssignment.php` | Les rôles du jury sont persistés et modifiables avant publication; le planificateur affecte les encadrants connus. Président/rapporteur/examinateur restent à attribuer par l'administration. |
 | BF-27 | Complet | `src/Service/DefenseScheduler.php`, `src/Controller/DefenseController.php` | Planification par créneaux communs de 15 minutes; capacité minimale de salle et conflits de salle/jury vérifiés contre le planning enregistré et les nouvelles affectations. |
 | BF-29 | Complet | `config/packages/workflow.yaml`, `src/Controller/DefenseController.php` | Publication explicite, transitions de replanification/fin, notifications aux participants et interdiction de supprimer une soutenance publiée. |
 | BF-31 | Complet | `src/Controller/HomeController.php`, `templates/home/index.html.twig` | Statistiques globales réservées à l’administration; vues étudiant, académique et entreprise limitées à leur périmètre, avec indicateurs et liens d’action. |
@@ -83,20 +83,26 @@ Application : `SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN`.
 
 ## Écarts du modèle de données
 
-Entités absentes ou non couvrantes :
+Entités absentes ou non couvrantes après l'intégration de la migration `Version20261204130000` :
 
-- `AcademicPeriod`, `Skill`, `StudentSkill`, `OfferSkill`
-- `Internship`
-- `AgreementValidation`
+- `Skill`, `StudentSkill`, `OfferSkill`
 - `Comment`, `JournalEntry`
-- `RiskRule`, `RiskSnapshot`
-- `Room` dédiée avec contraintes; `Availability` académique indépendante
-- `JuryAssignment` avec rôle unique
+- `Availability` académique indépendante
 - `AuditLog`
 
 Entités présentes hors nomenclature ou à adapter : `PfeSubject` au lieu de l'entité cursus stage centrale,
 `Convention` au lieu de `Agreement`, `DefenseEntity` au lieu de `Defense`, `DefenseRoom` au lieu de `Room`,
-`RiskScore` au lieu d'un historique `RiskSnapshot`.
+`RiskScore` comme score courant, complété par des instantanés immuables `RiskSnapshot`.
+
+La migration ajoute les cinq règles de risque avec les poids documentés (30/25/20/15/10), les rend
+configurables dans l'interface d'administration et conserve un instantané à chaque recalcul. Elle crée
+également les affectations `JuryAssignment` avec unicité par défense/rôle et défense/membre, et
+préremplit les rôles d'encadrant académique/entreprise depuis le type de compte.
+Les inscriptions historiques de l'étudiant-candidat à `defense_jury` restent dans l'ancienne table et ne
+sont pas converties en rôle de jury. L'ancienne table entière est conservée comme archive non utilisée
+pour ne supprimer aucune ligne. Si un autre type de compte ou plusieurs membres imposent une
+affectation ambiguë, la migration s'arrête avec les identifiants concernés; il faut établir un mapping
+manuel avant de la relancer. La migration n'a pas été appliquée à une base dans le cadre de ce travail.
 
 Le modèle actuel utilise des chaînes pour les statuts au lieu d'enums PHP. Les contraintes UNIQUE
 étudiant+offre, entreprise+salle/creneau, défense+rôle et stage+période ne sont pas vérifiées dans cette
@@ -244,6 +250,9 @@ l'activation du workflow de convention sont traités en phase C.
   l’alerte tant que le score reste à risque.
 - Le filtre de niveau et le seuil minimum du tableau sont appliqués aux résultats. Le calcul manuel
   reste protégé par CSRF et réservé à l’administration.
+- Les poids et l'activation des cinq règles se configurent sous `/risks/rules`. Un `RiskSnapshot`
+  conserve le score, les facteurs/poids utilisés, le PFE et l'heure; les scores courants préexistants
+  sont repris comme instantanés initiaux par la migration.
 
 ### Vérifications phase E
 
@@ -264,3 +273,11 @@ l'activation du workflow de convention sont traités en phase C.
   l'environnement d'exploitation doit exécuter un worker, par exemple `messenger:consume async`.
 - La navigation charge les cinq notifications récentes et le compteur non lu. Le marquage individuel
   ou global exige une requête POST et un jeton CSRF; chaque utilisateur n'accède qu'à ses propres notifications.
+
+## Intégrations restantes du modèle (mise à jour)
+
+- BF-26 : `JuryAssignment` propose président, rapporteur, examinateur, encadrant académique et encadrant
+  entreprise. L'administration peut modifier le jury planifié avant publication; les membres existants
+  avec un sous-type académique/entreprise sont inférés automatiquement.
+- Les compétences, commentaires métier/journal PFE, disponibilité académique indépendante et journal
+  d'audit ne sont pas intégrés à des workflows et restent à implémenter. Aucun placeholder n'a été ajouté.

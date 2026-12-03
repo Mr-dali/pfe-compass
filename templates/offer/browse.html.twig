@@ -88,7 +88,7 @@
         <form method="GET" action="{{ path('app_offer_browse') }}" class="row g-3 align-items-end">
             <div class="col-md-10">
                 <label for="offer-search" class="form-label fw-semibold">Rechercher une offre publiée</label>
-                <input id="offer-search" type="search" name="search" class="form-control" placeholder="Titre, description, entreprise, secteur ou lieu..." value="{{ search }}">
+                <input id="offer-search" type="search" name="search" class="form-control" placeholder="Titre, description, compétences, entreprise ou lieu..." value="{{ search }}">
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100" style="border-radius:10px; background:#3159a5;">
@@ -112,6 +112,13 @@
                         {% set desc = offer.description %}
                         {{ desc|length > 200 ? desc|slice(0, 200) ~ '...' : desc }}
                     </p>
+                    {% if offer.skillNames|length > 0 %}
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            {% for skill in offer.skillNames %}
+                                <span class="badge bg-light text-primary">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     <div class="offer-meta">
                         {% if offer.duration %}
                         <span><i class="bi bi-clock"></i> {{ offer.duration }}</span>

@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\DefenseStatus;
+use App\Enum\JuryRole;
 use App\Repository\DefenseEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -28,10 +29,9 @@ class DefenseEntity
     #[ORM\JoinColumn(nullable: false)]
     private ?DefenseRoom $defenseRoom = null;
 
-    /** @var Collection<int, User> */
-    #[ORM\ManyToMany(targetEntity: User::class)]
-    #[ORM\JoinTable(name: 'defense_jury')]
-    private Collection $juryMembers;
+    /** @var Collection<int, JuryAssignment> */
+    #[ORM\OneToMany(mappedBy: 'defense', targetEntity: JuryAssignment::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $juryAssignments;
 
     #[ORM\Column(length: 20, enumType: DefenseStatus::class, options: ['default' => 'PLANNED'])]
     private DefenseStatus $status = DefenseStatus::TO_PLAN;
@@ -45,7 +45,7 @@ class DefenseEntity
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
-        $this->juryMembers = new ArrayCollection();
+        $this->juryAssignments = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -71,18 +71,51 @@ class DefenseEntity
     public function getDefenseRoom(): ?DefenseRoom { return $this->defenseRoom; }
     public function setDefenseRoom(?DefenseRoom $v): static { $this->defenseRoom = $v; return $this; }
 
-    public function getJuryMembers(): Collection { return $this->juryMembers; }
-    public function addJuryMember(User $v): static
+    /** @return Collection<int, JuryAssignment> */
+    public function getJuryAssignments(): Collection { return $this->juryAssignments; }
+
+    public function addJuryAssignment(User $user, JuryRole $role): static
     {
-        if (!$this->juryMembers->contains($v)) {
-            $this->juryMembers->add($v);
+        foreach ($this->juryAssignments as $assignment) {
+            if ($assignment->getRole() === $role || $assignment->getUser() === $user) {
+                throw new \DomainException('Chaque membre et chaque rôle ne peuvent apparaître qu’une fois dans un jury.');
+            }
         }
+
+        $assignment = new JuryAssignment($user, $role);
+        $assignment->setDefense($this);
+        $this->juryAssignments->add($assignment);
+
         return $this;
     }
-    public function removeJuryMember(User $v): static
+
+    public function addJuryMember(User $user): static
     {
-        $this->juryMembers->removeElement($v);
+        $role = match (true) {
+            $user instanceof AcademicSupervisor => JuryRole::ACADEMIC_SUPERVISOR,
+            $user instanceof CompanySupervisor => JuryRole::COMPANY_SUPERVISOR,
+            default => throw new \DomainException('Le rôle de ce membre doit être affecté explicitement.'),
+        };
+
+        return $this->addJuryAssignment($user, $role);
+    }
+
+    public function removeJuryAssignment(JuryAssignment $assignment): static
+    {
+        if ($this->juryAssignments->removeElement($assignment)) {
+            $assignment->setDefense(null);
+        }
+
         return $this;
+    }
+
+    /** @return Collection<int, User> */
+    public function getJuryMembers(): Collection
+    {
+        return new ArrayCollection(array_values(array_filter(array_map(
+            static fn (JuryAssignment $assignment): ?User => $assignment->getUser(),
+            $this->juryAssignments->toArray(),
+        ))));
     }
 
     public function getStatus(): DefenseStatus { return $this->status; }

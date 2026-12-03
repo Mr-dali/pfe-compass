@@ -14,6 +14,7 @@ use App\Repository\MilestoneRepository;
 use App\Repository\PfeSubjectRepository;
 use App\Security\MilestoneVoter;
 use App\Service\MilestoneWorkflow;
+use App\Service\JournalService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,7 +49,7 @@ class MilestoneController extends AbstractController
     }
 
     #[Route('/subject/{id}/new', name: 'app_milestone_new', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function new(PfeSubject $pfeSubject, Request $request, EntityManagerInterface $em): Response
+    public function new(PfeSubject $pfeSubject, Request $request, EntityManagerInterface $em, JournalService $journal): Response
     {
         $this->denyAccessUnlessGranted(MilestoneVoter::CREATE, $pfeSubject);
         $milestone = (new Milestone())->setPfeSubject($pfeSubject);
@@ -56,6 +57,7 @@ class MilestoneController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $journal->record($pfeSubject, 'Jalon créé', $this->currentUser(), $milestone->getTitle());
             $em->persist($milestone);
             $em->flush();
             $this->addFlash('success', 'Jalon créé et planifié.');
@@ -189,5 +191,15 @@ class MilestoneController extends AbstractController
             'milestones' => $milestones,
             'pfeSubjects' => $pfeSubjects,
         ]);
+    }
+
+    private function currentUser(): \App\Entity\User
+    {
+        $user = $this->getUser();
+        if (!$user instanceof \App\Entity\User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
     }
 }

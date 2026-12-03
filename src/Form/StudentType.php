@@ -8,10 +8,12 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 class StudentType extends AbstractType
 {
@@ -49,6 +51,20 @@ class StudentType extends AbstractType
                 'attr' => ['class' => 'form-control', 'rows' => 4, 'placeholder' => 'Brève description...'],
                 'required' => false,
             ])
+            ->add('skillNames', TextType::class, [
+                'mapped' => false,
+                'required' => false,
+                'label' => 'Compétences',
+                'constraints' => [
+                    new Length(max: 2000),
+                    new Regex(pattern: '/^(?:[^,;\r\n]{0,80}(?:[,;\r\n]+|$))*$/u', message: 'Chaque compétence doit contenir au maximum 80 caractères.'),
+                ],
+                'data' => implode(', ', array_map(
+                    static fn ($link) => $link->getSkill()?->getName() ?? '',
+                    $options['data'] instanceof Student ? $options['data']->getSkills()->toArray() : [],
+                )),
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Symfony, SQL, gestion de projet'],
+            ])
             ->add('plainPassword', RepeatedType::class, [
                 'label' => 'Mot de passe',
                 'type' => PasswordType::class,
@@ -56,7 +72,7 @@ class StudentType extends AbstractType
                 'second_options' => ['label' => 'Confirmation', 'attr' => ['class' => 'form-control', 'placeholder' => '••••••••']],
                 'required' => !$options['data']?->getId(),
                 'mapped' => false,
-                'constraints' => [
+                'constraints' => $options['data']?->getId() ? [] : [
                     new NotBlank(['message' => 'Veuillez saisir un mot de passe.']),
                     new Length(['min' => 8, 'minMessage' => 'Le mot de passe doit contenir au moins {{ limit }} caractères.']),
                 ],

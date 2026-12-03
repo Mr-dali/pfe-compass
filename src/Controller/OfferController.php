@@ -14,6 +14,7 @@ use App\Repository\ApplicationRepository;
 use App\Repository\InternshipRepository;
 use App\Repository\OfferRepository;
 use App\Security\OfferVoter;
+use App\Service\SkillCatalogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -164,7 +165,7 @@ class OfferController extends AbstractController
 
     #[Route('/manage/create', name: 'app_offer_create', methods: ['POST'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function create(Request $request, EntityManagerInterface $em): Response
+    public function create(Request $request, EntityManagerInterface $em, SkillCatalogService $skills): Response
     {
         $supervisor = $this->getUser();
         if (!$supervisor instanceof CompanySupervisor || $supervisor->getCompany() === null) {
@@ -177,6 +178,7 @@ class OfferController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $offer->setCompany($supervisor->getCompany());
+            $skills->syncOffer($offer, $form->get('skillNames')->getData());
             $em->persist($offer);
             $em->flush();
 
@@ -200,7 +202,7 @@ class OfferController extends AbstractController
 
     #[Route('/manage/{id}/update', name: 'app_offer_update', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function update(Request $request, Offer $offer, EntityManagerInterface $em): Response
+    public function update(Request $request, Offer $offer, EntityManagerInterface $em, SkillCatalogService $skills): Response
     {
         $this->denyAccessUnlessGranted(OfferVoter::MANAGE, $offer);
         $form = $this->createForm(OfferType::class, $offer);
@@ -208,6 +210,7 @@ class OfferController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $offer->setUpdatedAt(new \DateTimeImmutable());
+            $skills->syncOffer($offer, $form->get('skillNames')->getData());
             $em->flush();
 
             $this->addFlash('success', 'Offre modifiée.');

@@ -5,11 +5,14 @@ namespace App\Service;
 use App\Entity\Deliverable;
 use App\Entity\Milestone;
 use App\Entity\RiskScore;
+use App\Entity\RiskSnapshot;
+use App\Entity\RiskRule;
 use App\Entity\Student;
 use App\Enum\DeliverableStatus;
 use App\Enum\MilestoneStatus;
 use App\Repository\PfeSubjectRepository;
 use App\Repository\RiskScoreRepository;
+use App\Repository\RiskRuleRepository;
 use App\Repository\StudentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -20,6 +23,7 @@ class RiskCalculator
         private StudentRepository $studentRepo,
         private PfeSubjectRepository $pfeSubjectRepo,
         private RiskScoreRepository $riskScoreRepo,
+        private RiskRuleRepository $riskRuleRepo,
         private NotificationService $notificationService,
     ) {
     }
@@ -43,14 +47,19 @@ class RiskCalculator
             $riskScore = $latestRiskScore !== null && $latestRiskScore->getPfeSubject() === null
                 ? $latestRiskScore
                 : new RiskScore();
+            $calculatedAt = new \DateTimeImmutable();
             $riskScore
                 ->setStudent($student)
                 ->setPfeSubject(null)
                 ->setScore(0)
                 ->setRiskLevel('Low')
-                ->setRiskFactors([]);
-            $this->em->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($riskScore): void {
+                ->setRiskFactors([])
+                ->setLastCalculatedAt($calculatedAt)
+                ->setUpdatedAt($calculatedAt);
+            $snapshot = new RiskSnapshot($student, null, $riskScore, 0, 'Low', [], $calculatedAt);
+            $this->em->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($riskScore, $snapshot): void {
                 $entityManager->persist($riskScore);
+                $entityManager->persist($snapshot);
             });
 
             return $riskScore;
@@ -79,57 +88,48 @@ class RiskCalculator
         // Factor 5: Unanswered comments (10%)
         $commentScore = $this->calculateUnansweredComments($allDeliverables);
 
-        // Weighted total
-        $totalScore = (int) round(
-            $delayScore * 0.30 +
-            $inactivityScore * 0.25 +
-            $rejectedScore * 0.20 +
-            $deliverableGapScore * 0.15 +
-            $commentScore * 0.10
-        );
+        $scoresByCode = [
+            'milestone_delays' => $delayScore,
+            'inactivity' => $inactivityScore,
+            'rejected_milestones' => $rejectedScore,
+            'deliverable_gaps' => $deliverableGapScore,
+            'unanswered_comments' => $commentScore,
+        ];
+        $rules = $this->riskRules();
+        $totalWeight = array_sum(array_map(
+            static fn (array $rule): int => $rule['weight'],
+            array_filter($rules, static fn (array $rule): bool => $rule['enabled']),
+        ));
+        $weightedScore = 0;
+        foreach ($rules as $code => $rule) {
+            if ($rule['enabled']) {
+                $weightedScore += ($scoresByCode[$code] ?? 0) * $rule['weight'];
+            }
+        }
+        $totalScore = $totalWeight > 0 ? (int) round($weightedScore / $totalWeight) : 0;
         $totalScore = min(100, max(0, $totalScore));
 
         // Build risk factors array
         $riskFactors = [];
-        if ($delayScore > 30) {
-            $riskFactors[] = [
-                'name' => 'Retards de jalons',
-                'score' => $delayScore,
-                'weight' => 30,
-                'description' => 'Plusieurs jalons sont en retard par rapport à leurs dates d\'échéance.'
+        $snapshotFactors = [];
+        foreach ($rules as $code => $rule) {
+            $factorScore = $scoresByCode[$code] ?? 0;
+            $snapshotFactors[] = [
+                'code' => $code,
+                'name' => $rule['label'],
+                'score' => $factorScore,
+                'weight' => $rule['weight'],
+                'enabled' => $rule['enabled'],
+                'description' => $rule['description'],
             ];
-        }
-        if ($inactivityScore > 30) {
-            $riskFactors[] = [
-                'name' => 'Périodes d\'inactivité',
-                'score' => $inactivityScore,
-                'weight' => 25,
-                'description' => 'L’étudiant n’a pas soumis de livrables récemment.'
-            ];
-        }
-        if ($rejectedScore > 30) {
-            $riskFactors[] = [
-                'name' => 'Jalons rejetés',
-                'score' => $rejectedScore,
-                'weight' => 20,
-                'description' => 'Plusieurs jalons ont été rejetés par les encadrants.'
-            ];
-        }
-        if ($deliverableGapScore > 30) {
-            $riskFactors[] = [
-                'name' => 'Livrables manquants',
-                'score' => $deliverableGapScore,
-                'weight' => 15,
-                'description' => 'Certains jalons n\'ont pas de livrables associés.'
-            ];
-        }
-        if ($commentScore > 30) {
-            $riskFactors[] = [
-                'name' => 'Commentaires non traités',
-                'score' => $commentScore,
-                'weight' => 10,
-                'description' => 'Des commentaires d\'évaluation restent sans réponse.'
-            ];
+            if ($rule['enabled'] && $factorScore > 30) {
+                $riskFactors[] = [
+                    'name' => $rule['label'],
+                    'score' => $factorScore,
+                    'weight' => $rule['weight'],
+                    'description' => $rule['description'],
+                ];
+            }
         }
 
         // Determine risk level
@@ -141,14 +141,16 @@ class RiskCalculator
             : null;
         $previousRiskLevel = $existing?->getRiskLevel();
         $riskScore = $existing ?? new RiskScore();
+        $calculatedAt = new \DateTimeImmutable();
         $riskScore
             ->setStudent($student)
             ->setPfeSubject($pfeSubject)
             ->setScore($totalScore)
             ->setRiskLevel($riskLevel)
             ->setRiskFactors($riskFactors)
-            ->setLastCalculatedAt(new \DateTimeImmutable())
-            ->setUpdatedAt(new \DateTimeImmutable());
+            ->setLastCalculatedAt($calculatedAt)
+            ->setUpdatedAt($calculatedAt);
+        $snapshot = new RiskSnapshot($student, $pfeSubject, $riskScore, $totalScore, $riskLevel, $snapshotFactors, $calculatedAt);
 
         $shouldNotify = (
             !in_array($previousRiskLevel, ['High', 'Critical'], true)
@@ -161,8 +163,10 @@ class RiskCalculator
             $student,
             $totalScore,
             $riskLevel,
+            $snapshot,
         ): void {
             $entityManager->persist($riskScore);
+            $entityManager->persist($snapshot);
 
             if ($shouldNotify) {
                 $entityManager->flush();
@@ -170,12 +174,42 @@ class RiskCalculator
                 if ($riskScoreId === null) {
                     throw new \LogicException('Persisted risk score has no database identifier.');
                 }
-
                 $this->notificationService->riskAlert($student, $totalScore, $riskLevel, $riskScoreId);
             }
         });
 
         return $riskScore;
+    }
+
+    /**
+     * @return array<string, array{label: string, weight: int, enabled: bool, description: string}>
+     */
+    private function riskRules(): array
+    {
+        $configuredRules = $this->riskRuleRepo->findAll();
+        if ($configuredRules === []) {
+            return [
+                'milestone_delays' => ['label' => 'Retards de jalons', 'weight' => 30, 'enabled' => true, 'description' => 'Plusieurs jalons sont en retard par rapport à leurs dates d’échéance.'],
+                'inactivity' => ['label' => 'Périodes d’inactivité', 'weight' => 25, 'enabled' => true, 'description' => 'L’étudiant n’a pas soumis de livrables récemment.'],
+                'rejected_milestones' => ['label' => 'Jalons rejetés', 'weight' => 20, 'enabled' => true, 'description' => 'Plusieurs jalons ont été rejetés par les encadrants.'],
+                'deliverable_gaps' => ['label' => 'Livrables manquants', 'weight' => 15, 'enabled' => true, 'description' => 'Certains jalons n’ont pas de livrables associés.'],
+                'unanswered_comments' => ['label' => 'Commentaires non traités', 'weight' => 10, 'enabled' => true, 'description' => 'Des demandes de correction restent sans nouveau dépôt.'],
+            ];
+        }
+
+        $rules = [];
+        foreach ($configuredRules as $rule) {
+            if ($rule instanceof RiskRule) {
+                $rules[$rule->getCode()] = [
+                    'label' => $rule->getLabel(),
+                    'weight' => $rule->getWeight(),
+                    'enabled' => $rule->isEnabled(),
+                    'description' => $rule->getDescription(),
+                ];
+            }
+        }
+
+        return $rules;
     }
 
     /**

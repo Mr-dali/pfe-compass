@@ -6,6 +6,7 @@ use App\Entity\DefenseEntity;
 use App\Entity\PfeSubject;
 use App\Entity\User;
 use App\Enum\DefenseStatus;
+use App\Enum\JuryRole;
 use App\Repository\DefenseAvailabilityRepository;
 use App\Repository\DefenseEntityRepository;
 use App\Repository\DefenseRoomRepository;
@@ -57,10 +58,14 @@ class DefenseScheduler
             }
 
             $juryMembers = $this->getJuryMembers($pfe);
+            $availabilityMembers = array_map(static fn (array $member): User => $member[1], $juryMembers);
+            if ($pfe->getStudent() !== null) {
+                $availabilityMembers[] = $pfe->getStudent();
+            }
             $pfeData[] = [
                 'pfe' => $pfe,
                 'juryMembers' => $juryMembers,
-                'availableSlots' => $this->getCommonSlots($juryMembers),
+                'availableSlots' => $this->getCommonSlots($availabilityMembers),
             ];
         }
 
@@ -89,7 +94,7 @@ class DefenseScheduler
             $assigned = false;
             foreach ($availableSlots as $slot) {
                 foreach ($rooms as $room) {
-                    if ($room->getCapacity() < count($juryMembers)) {
+                    if ($room->getCapacity() < count($juryMembers) + 1) {
                         continue;
                     }
 
@@ -101,8 +106,8 @@ class DefenseScheduler
                         ))
                         ->setDefenseRoom($room);
 
-                    foreach ($juryMembers as $member) {
-                        $defense->addJuryMember($member);
+                    foreach ($juryMembers as [$role, $member]) {
+                        $defense->addJuryAssignment($member, $role);
                     }
 
                     if (!$this->isConflictFree($defense, $reservations)) {
@@ -342,16 +347,15 @@ class DefenseScheduler
         return true;
     }
 
-    /**
-     * @return User[]
-     */
+    /** @return array<array{JuryRole, User}> */
     private function getJuryMembers(PfeSubject $pfe): array
     {
         $members = [];
-        foreach ([$pfe->getStudent(), $pfe->getAcademicSupervisor(), $pfe->getCompanySupervisor()] as $member) {
-            if ($member !== null && !in_array($member, $members, true)) {
-                $members[] = $member;
-            }
+        if ($pfe->getAcademicSupervisor() !== null) {
+            $members[] = [JuryRole::ACADEMIC_SUPERVISOR, $pfe->getAcademicSupervisor()];
+        }
+        if ($pfe->getCompanySupervisor() !== null) {
+            $members[] = [JuryRole::COMPANY_SUPERVISOR, $pfe->getCompanySupervisor()];
         }
 
         return $members;

@@ -78,8 +78,8 @@
                             <td>{{ defense.defenseDate|date('d/m/Y H:i') }}</td>
                             <td>{{ defense.defenseRoom.name }}</td>
                             <td>
-                                {% for member in defense.juryMembers %}
-                                <span class="badge bg-light text-dark me-1">{{ member.fullName }}</span>
+                                {% for assignment in defense.juryAssignments %}
+                                <span class="badge bg-light text-dark me-1">{{ assignment.role.label }} : {{ assignment.user.fullName }}</span>
                                 {% endfor %}
                             </td>
                             <td><span class="badge {{ defense.statusBadgeClass }}">{{ defense.statusLabel }}</span></td>

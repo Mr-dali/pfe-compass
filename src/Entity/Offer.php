@@ -43,6 +43,9 @@ class Offer
     #[ORM\OneToMany(mappedBy: 'offer', targetEntity: Application::class, orphanRemoval: true)]
     private Collection $applications;
 
+    #[ORM\OneToMany(mappedBy: 'offer', targetEntity: OfferSkill::class, cascade: ['persist'], orphanRemoval: true)]
+    private Collection $skills;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -55,6 +58,7 @@ class Offer
     public function __construct()
     {
         $this->applications = new ArrayCollection();
+        $this->skills = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -69,6 +73,25 @@ class Offer
     public function getRequiredSkills(): ?string { return $this->requiredSkills; }
     public function setRequiredSkills(?string $v): static { $this->requiredSkills = $v; return $this; }
 
+    public function getSkillNames(): array
+    {
+        $names = [];
+        foreach (preg_split('/[,;\r\n]+/', (string) $this->requiredSkills) ?: [] as $name) {
+            $name = trim($name);
+            if ($name !== '') {
+                $names[strtolower($name)] = $name;
+            }
+        }
+        foreach ($this->skills as $link) {
+            $name = trim((string) $link->getSkill()?->getName());
+            if ($name !== '') {
+                $names[strtolower($name)] = $name;
+            }
+        }
+
+        return array_values($names);
+    }
+
     public function getDuration(): ?string { return $this->duration; }
     public function setDuration(?string $v): static { $this->duration = $v; return $this; }
 
@@ -82,6 +105,10 @@ class Offer
     public function setCompany(?Company $v): static { $this->company = $v; return $this; }
 
     public function getApplications(): Collection { return $this->applications; }
+
+    public function getSkills(): Collection { return $this->skills; }
+    public function addSkill(OfferSkill $skill): static { if (!$this->skills->contains($skill)) { $this->skills->add($skill); $skill->setOffer($this); } return $this; }
+    public function removeSkill(OfferSkill $skill): static { $this->skills->removeElement($skill); return $this; }
     public function addApplication(Application $app): static
     {
         if (!$this->applications->contains($app)) {

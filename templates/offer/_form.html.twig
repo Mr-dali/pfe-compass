@@ -94,6 +94,12 @@
                         {{ form_widget(form.requiredSkills, {'attr': {'class': 'form-control'}}) }}
                         {{ form_errors(form.requiredSkills) }}
                     </div>
+                    <div class="mb-4">
+                        {{ form_label(form.skillNames, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.skillNames, {'attr': {'class': 'form-control'}}) }}
+                        <small class="text-muted">Séparez les compétences par une virgule. Les anciennes compétences requises restent conservées.</small>
+                        {{ form_errors(form.skillNames) }}
+                    </div>
                     <div class="row">
                         <div class="col-md-6 mb-4">
                             {{ form_label(form.duration, 'Durée', {'label_attr': {'class': 'form-label'}}) }}

@@ -142,8 +142,27 @@
                                             {% else %}
                                                 —
                                             {% endif %}
+                                            {% if is_granted('DELIVERABLE_VIEW', deliverable) %}
+                                                <a href="{{ path('app_deliverable_comment', {id: deliverable.id}) }}" class="btn btn-sm btn-outline-secondary">Commenter</a>
+                                            {% endif %}
                                         </td>
                                     </tr>
+                                    {% if deliverable.comments|length > 0 %}
+                                    <tr>
+                                        <td colspan="7">
+                                            {% if deliverable.evaluatorComments %}
+                                                <div class="small py-1"><strong>Retour d’évaluation</strong><br>{{ deliverable.evaluatorComments }}</div>
+                                            {% endif %}
+                                            {% for comment in deliverable.comments %}
+                                                <div class="small py-1"><strong>{{ comment.author.fullName }}</strong> · {{ comment.createdAt|date('d/m/Y H:i') }}<br>{{ comment.content }}</div>
+                                            {% endfor %}
+                                        </td>
+                                    </tr>
+                                    {% elseif deliverable.evaluatorComments %}
+                                    <tr>
+                                        <td colspan="7"><div class="small py-1"><strong>Retour d’évaluation</strong><br>{{ deliverable.evaluatorComments }}</div></td>
+                                    </tr>
+                                    {% endif %}
                                     {% endfor %}
                                 </tbody>
                             </table>

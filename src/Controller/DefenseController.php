@@ -5,14 +5,17 @@ namespace App\Controller;
 use App\Entity\DefenseAvailability;
 use App\Entity\DefenseEntity;
 use App\Entity\DefenseRoom;
+use App\Entity\Student;
 use App\Entity\User;
 use App\Enum\DefenseStatus;
+use App\Enum\JuryRole;
 use App\Form\DefenseAvailabilityType;
 use App\Form\DefenseRescheduleType;
 use App\Form\DefenseRoomType;
 use App\Repository\DefenseAvailabilityRepository;
 use App\Repository\DefenseEntityRepository;
 use App\Repository\DefenseRoomRepository;
+use App\Repository\UserRepository;
 use App\Service\DefenseScheduler;
 use App\Service\DefenseWorkflow;
 use App\Service\NotificationService;
@@ -198,6 +201,91 @@ class DefenseController extends AbstractController
         return $this->render('defense/show.html.twig', [
             'defense' => $defense,
             'canManage' => $this->canManageDefenses(),
+        ]);
+    }
+
+    #[Route('/{id}/jury', name: 'app_defense_jury', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function editJury(
+        DefenseEntity $defense,
+        Request $request,
+        UserRepository $users,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyUnlessDefenseManager();
+        if (!in_array($defense->getStatus(), [DefenseStatus::PLANNED, DefenseStatus::RESCHEDULED], true)) {
+            throw $this->createAccessDeniedException('Le jury ne peut plus être modifié après publication.');
+        }
+
+        $assignments = [];
+        foreach ($defense->getJuryAssignments() as $assignment) {
+            $assignments[$assignment->getRole()->value] = $assignment->getUser();
+        }
+
+        $existingUserIds = array_map(
+            static fn (User $user): ?int => $user->getId(),
+            array_filter($assignments),
+        );
+        $eligibleUsers = array_values(array_filter(
+            $users->findAll(),
+            static fn (User $user): bool => !$user instanceof Student
+                && ($user->isActive() || in_array($user->getId(), $existingUserIds, true)),
+        ));
+
+        if ($request->isMethod('POST')) {
+            $token = $request->request->get('_token');
+            $selections = $request->request->all('members');
+            if (!is_string($token) || !$this->isCsrfTokenValid('jury_' . $defense->getId(), $token)) {
+                $this->addFlash('error', 'Token CSRF invalide.');
+            } elseif (!is_array($selections)) {
+                $this->addFlash('error', 'Composition de jury invalide.');
+            } else {
+                $selected = [];
+                $duplicate = false;
+                foreach (JuryRole::cases() as $role) {
+                    $value = $selections[$role->value] ?? '';
+                    if ($value === '') {
+                        continue;
+                    }
+                    if (!is_string($value) || !ctype_digit($value)) {
+                        $duplicate = true;
+                        break;
+                    }
+                    $user = $users->find((int) $value);
+                    $currentRoleUser = $assignments[$role->value] ?? null;
+                    $isExistingInactiveAssignment = $currentRoleUser?->getId() === $user?->getId();
+                    if (!$user instanceof User || $user instanceof Student || (!$user->isActive() && !$isExistingInactiveAssignment)) {
+                        $duplicate = true;
+                        break;
+                    }
+                    if (isset($selected[$user->getId()])) {
+                        $duplicate = true;
+                        break;
+                    }
+                    $selected[$user->getId()] = [$user, $role];
+                }
+
+                if ($duplicate || $selected === []) {
+                    $this->addFlash('error', 'Choisissez au moins un membre valide et distinct par rôle; les étudiants ne peuvent pas être membres du jury.');
+                } else {
+                    foreach ($defense->getJuryAssignments()->toArray() as $assignment) {
+                        $defense->removeJuryAssignment($assignment);
+                    }
+                    foreach ($selected as [$user, $role]) {
+                        $defense->addJuryAssignment($user, $role);
+                    }
+                    $em->flush();
+                    $this->addFlash('success', 'La composition du jury a été enregistrée.');
+
+                    return $this->redirectToRoute('app_defense_show', ['id' => $defense->getId()]);
+                }
+            }
+        }
+
+        return $this->render('defense/jury_form.html.twig', [
+            'defense' => $defense,
+            'roles' => JuryRole::cases(),
+            'assignments' => $assignments,
+            'users' => $eligibleUsers,
         ]);
     }
 

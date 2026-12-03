@@ -29,13 +29,16 @@ class OfferRepository extends ServiceEntityRepository
     {
         $query = $this->createQueryBuilder('o')
             ->leftJoin('o.company', 'c')
+            ->leftJoin('o.skills', 'offerSkill')
+            ->leftJoin('offerSkill.skill', 'skill')
+            ->distinct()
             ->andWhere('o.status = :status')
             ->andWhere('o.deletedAt IS NULL')
             ->setParameter('status', OfferStatus::PUBLISHED->value)
             ->orderBy('o.createdAt', 'DESC');
 
         if ($search !== null && $search !== '') {
-            $query->andWhere('o.title LIKE :search OR o.description LIKE :search OR c.name LIKE :search OR c.sector LIKE :search OR o.location LIKE :search')
+            $query->andWhere('o.title LIKE :search OR o.description LIKE :search OR c.name LIKE :search OR c.sector LIKE :search OR o.location LIKE :search OR o.requiredSkills LIKE :search OR skill.name LIKE :search')
                 ->setParameter('search', '%' . $search . '%');
         }
 

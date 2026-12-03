@@ -122,6 +122,12 @@
                         {{ form_widget(form.bio, {'attr': {'class': 'form-control', 'rows': 4, 'placeholder': 'Brève description...'}}) }}
                         {{ form_errors(form.bio) }}
                     </div>
+                    <div class="mb-4">
+                        {{ form_label(form.skillNames, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.skillNames) }}
+                        <small class="text-muted">Séparez les compétences par une virgule.</small>
+                        {{ form_errors(form.skillNames) }}
+                    </div>
                     <div class="form-row mb-4">
                         <div>
                             {{ form_label(form.plainPassword.first, 'Mot de passe', {'label_attr': {'class': 'form-label'}}) }}

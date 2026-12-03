@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Règles de risque{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-1">Règles de calcul du risque</h1>
+            <p class="text-muted mb-0">Les poids actifs sont normalisés lors du calcul. Chaque recalcul conserve son propre instantané.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{{ path('app_risk_index') }}">Retour aux scores</a>
+    </div>
+
+    {% for rule in rules %}
+        <form method="post" action="{{ path('app_risk_rule_update', {id: rule.id}) }}" class="card mb-3">
+            <div class="card-body row align-items-center g-3">
+                <div class="col-lg-6">
+                    <h2 class="h5 mb-1">{{ rule.label }}</h2>
+                    <p class="text-muted mb-0">{{ rule.description }}</p>
+                </div>
+                <div class="col-sm-4 col-lg-2">
+                    <label class="form-label" for="weight-{{ rule.id }}">Poids (0–100)</label>
+                    <input class="form-control" type="number" id="weight-{{ rule.id }}" name="weight" min="0" max="100" value="{{ rule.weight }}" required>
+                </div>
+                <div class="col-sm-4 col-lg-2 form-check">
+                    <input type="hidden" name="enabled" value="0">
+                    <input class="form-check-input" type="checkbox" id="enabled-{{ rule.id }}" name="enabled" value="1" {% if rule.enabled %}checked{% endif %}>
+                    <label class="form-check-label" for="enabled-{{ rule.id }}">Active</label>
+                </div>
+                <div class="col-sm-4 col-lg-2 text-end">
+                    <input type="hidden" name="_token" value="{{ csrf_token('risk_rule_' ~ rule.id) }}">
+                    <button class="btn btn-primary" type="submit">Enregistrer</button>
+                </div>
+            </div>
+        </form>
+    {% else %}
+        <div class="alert alert-warning">Aucune règle de risque n’est configurée. Vérifiez que la migration a été appliquée.</div>
+    {% endfor %}
+</div>
+{% endblock %}

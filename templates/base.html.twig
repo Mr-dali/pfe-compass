@@ -185,14 +185,11 @@
                     </ul>
                     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-3">
                         <li class="nav-item dropdown">
-                            <a class="nav-link position-relative" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-bell"></i>
-                                {% if app.user %}
-                                {% set unreadCount = 0 %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" hidden>
+                            <a class="nav-link position-relative" id="notification-toggle" href="{{ path('app_notification_index') }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notif-badge" id="notif-badge" aria-live="polite" aria-atomic="true" hidden>
                                     0
                                 </span>
-                                {% endif %}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end notification-dropdown" id="notif-dropdown">
                                 <li><h6 class="dropdown-header">Notifications</h6></li>
@@ -241,8 +238,11 @@
         <script>
         document.addEventListener('DOMContentLoaded', function() {
             const dropdown = document.getElementById('notif-dropdown');
+            const dropdownToggle = document.getElementById('notification-toggle');
             const badge = document.getElementById('notif-badge');
             const notificationsUrl = '{{ path('app_notification_index') }}';
+            const recentNotificationsUrl = '{{ path('app_notification_recent') }}';
+            const unreadCountUrl = '{{ path('app_notification_count') }}';
 
             function addText(parent, tag, className, text) {
                 const element = document.createElement(tag);
@@ -252,66 +252,110 @@
                 return element;
             }
 
-            fetch('{{ path('app_notification_recent') }}')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error(`Notification request failed: ${response.status}`);
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (badge) {
-                        badge.hidden = data.unreadCount === 0;
-                        badge.textContent = data.unreadCount > 99 ? '99+' : data.unreadCount;
-                    }
+            function updateUnreadCount(count) {
+                if (!Number.isInteger(count) || count < 0) {
+                    throw new Error('Invalid unread notification count.');
+                }
 
-                    if (!dropdown) {
-                        return;
-                    }
+                if (badge) {
+                    badge.hidden = count === 0;
+                    badge.textContent = count > 99 ? '99+' : count;
+                }
 
-                    dropdown.replaceChildren();
-                    const header = document.createElement('li');
-                    addText(header, 'h6', 'dropdown-header', 'Notifications');
-                    dropdown.appendChild(header);
+                if (dropdownToggle) {
+                    dropdownToggle.setAttribute(
+                        'aria-label',
+                        count === 0 ? 'Notifications' : `Notifications, ${count} non lues`,
+                    );
+                }
+            }
 
-                    if (data.notifications.length === 0) {
-                        const emptyItem = document.createElement('li');
-                        addText(emptyItem, 'span', 'dropdown-item text-center text-muted py-3', 'Aucune notification');
-                        dropdown.appendChild(emptyItem);
-                    }
+            function loadRecentNotifications() {
+                return fetch(recentNotificationsUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Notification request failed: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        updateUnreadCount(data.unreadCount);
 
-                    data.notifications.forEach(notification => {
-                        const item = document.createElement('li');
-                        const link = document.createElement('a');
-                        link.className = `dropdown-item text-wrap py-2${notification.isRead ? '' : ' fw-semibold'}`;
-                        link.href = notificationsUrl;
-                        const icon = document.createElement('i');
-                        icon.className = `bi ${notification.typeIcon} me-2`;
-                        link.appendChild(icon);
-                        addText(link, 'span', 'd-block', notification.title);
-                        addText(link, 'small', 'd-block text-muted', notification.message);
-                        addText(link, 'small', 'd-block text-secondary mt-1', notification.createdAt);
-                        item.appendChild(link);
-                        dropdown.appendChild(item);
-                    });
+                        if (!dropdown) {
+                            return;
+                        }
 
-                    const footer = document.createElement('li');
-                    const allLink = document.createElement('a');
-                    allLink.className = 'dropdown-item text-center text-primary';
-                    allLink.href = notificationsUrl;
-                    allLink.textContent = 'Voir toutes les notifications';
-                    footer.appendChild(allLink);
-                    dropdown.appendChild(footer);
-                })
-                .catch(error => {
-                    console.error(error);
-                    if (dropdown) {
                         dropdown.replaceChildren();
-                        const errorItem = document.createElement('li');
-                        addText(errorItem, 'span', 'dropdown-item text-center text-danger py-3', 'Notifications indisponibles.');
-                        dropdown.appendChild(errorItem);
-                    }
-                });
+                        const header = document.createElement('li');
+                        addText(header, 'h6', 'dropdown-header', 'Notifications');
+                        dropdown.appendChild(header);
+
+                        if (data.notifications.length === 0) {
+                            const emptyItem = document.createElement('li');
+                            addText(emptyItem, 'span', 'dropdown-item text-center text-muted py-3', 'Aucune notification');
+                            dropdown.appendChild(emptyItem);
+                        }
+
+                        data.notifications.forEach(notification => {
+                            const item = document.createElement('li');
+                            const link = document.createElement('a');
+                            link.className = `dropdown-item text-wrap py-2${notification.isRead ? '' : ' fw-semibold'}`;
+                            link.href = notificationsUrl;
+                            const icon = document.createElement('i');
+                            icon.className = `bi ${notification.typeIcon} me-2`;
+                            link.appendChild(icon);
+                            addText(link, 'span', 'd-block', notification.title);
+                            addText(link, 'small', 'd-block text-muted', notification.message);
+                            addText(link, 'small', 'd-block text-secondary mt-1', notification.createdAt);
+                            item.appendChild(link);
+                            dropdown.appendChild(item);
+                        });
+
+                        const footer = document.createElement('li');
+                        const allLink = document.createElement('a');
+                        allLink.className = 'dropdown-item text-center text-primary';
+                        allLink.href = notificationsUrl;
+                        allLink.textContent = 'Voir toutes les notifications';
+                        footer.appendChild(allLink);
+                        dropdown.appendChild(footer);
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        if (dropdown) {
+                            dropdown.replaceChildren();
+                            const errorItem = document.createElement('li');
+                            addText(errorItem, 'span', 'dropdown-item text-center text-danger py-3', 'Notifications indisponibles.');
+                            dropdown.appendChild(errorItem);
+                        }
+                    });
+            }
+
+            function refreshUnreadCount() {
+                fetch(unreadCountUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Notification count request failed: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => updateUnreadCount(data.count))
+                    .catch(error => console.error(error));
+            }
+
+            loadRecentNotifications();
+            window.setInterval(function() {
+                if (document.visibilityState === 'visible') {
+                    refreshUnreadCount();
+                }
+            }, 30000);
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                    refreshUnreadCount();
+                }
+            });
+            if (dropdownToggle) {
+                dropdownToggle.addEventListener('show.bs.dropdown', loadRecentNotifications);
+            }
         });
         </script>
         {% endif %}

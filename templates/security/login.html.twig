@@ -79,15 +79,30 @@
 
                     <div class="mb-3">
                         <label for="password" class="form-label">Mot de passe</label>
-                        <input
-                            type="password"
-                            name="_password"
-                            id="password"
-                            class="form-control"
-                            placeholder="Entrez votre mot de passe"
-                            autocomplete="current-password"
-                            required
-                        >
+                        <div class="input-group" data-controller="password-visibility">
+                            <input
+                                type="password"
+                                name="_password"
+                                id="password"
+                                class="form-control"
+                                placeholder="Entrez votre mot de passe"
+                                autocomplete="current-password"
+                                data-password-visibility-target="input"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary"
+                                data-password-visibility-target="button"
+                                data-action="password-visibility#toggle"
+                                aria-label="Afficher le mot de passe"
+                                aria-pressed="false"
+                                aria-controls="password"
+                                title="Afficher le mot de passe"
+                            >
+                                <i class="bi bi-eye" data-password-visibility-target="icon" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <input

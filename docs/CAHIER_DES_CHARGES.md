@@ -1,0 +1,175 @@
+# PFE Compass - Cahier des charges et audit MVP
+
+## Source de vérité
+
+PFE Compass pilote le cycle complet d'un Projet de Fin d'Études : offre, candidature, convention, jalons,
+livrables, score de risque, soutenance et notifications. Un seul établissement est pris en charge.
+
+## Rôles
+
+- `ROLE_STUDENT` : étudiant, dossier personnel uniquement.
+- `ROLE_ACADEMIC_SUPERVISOR` : encadrement académique, suivi et évaluation de ses étudiants.
+- `ROLE_COMPANY_SUPERVISOR` : gestion de ses offres, candidatures et conventions de son entreprise.
+- `ROLE_ADMINISTRATION` : responsable de filière, validation finale, salles, jurys et planning.
+- `ROLE_ADMIN` : administration technique des comptes et données.
+
+## Besoins MVP
+
+BF-01 Inscription étudiant avec vérification e-mail
+BF-02 Connexion
+BF-04 Gestion des utilisateurs par l'administrateur
+BF-06 Publier une offre
+BF-07 Consulter et filtrer les offres
+BF-08 Candidater, sans stage actif
+BF-09 Accepter/refuser une candidature et créer le stage en attente de convention
+BF-11 Créer et soumettre une convention
+BF-12 Validation de convention en trois niveaux
+BF-13 Demande de correction retournant la convention en DRAFT
+BF-15 Définir les jalons
+BF-16 Déposer un livrable
+BF-17 Évaluer un jalon
+BF-20 Calcul nocturne du risque
+BF-21 Explication des facteurs de risque
+BF-22 Alerte au passage au niveau ÉLEVÉ
+BF-24 Déclarer les disponibilités
+BF-25 Gérer les salles
+BF-26 Composer les jurys
+BF-27 Générer le planning
+BF-29 Publier le planning
+BF-31 Tableau de bord par rôle
+BF-33 Notifications internes et e-mail
+
+## Workflows
+
+Convention : `DRAFT -> SUBMITTED -> COMPANY_APPROVED -> ACADEMIC_APPROVED -> VALIDATED`; correction vers
+`DRAFT`; annulation depuis `DRAFT` ou `SUBMITTED`. Chaque décision doit être tracée.
+
+Milestone : `PLANNED -> OPEN -> SUBMITTED -> VALIDATED` ou `REVISION_REQUESTED -> SUBMITTED`;
+`OPEN -> OVERDUE -> SUBMITTED`.
+
+Defense : `TO_PLAN -> PLANNED -> PUBLISHED <-> RESCHEDULED -> COMPLETED`.
+
+Offer : `DRAFT, PUBLISHED, CLOSED, ARCHIVED`.
+
+Application : `SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN`.
+
+## Tableau de conformité Phase 0
+
+| BF | Statut | Preuve | Écart |
+|---|---|---|---|
+| BF-01 | Partiel | `src/Controller/RegistrationController.php`, `src/Form/RegistrationFormType.php`, `src/Security/UserChecker.php`, `src/Security/EmailVerifier.php` | Vérification présente, à confirmer fonctionnellement; flux et tests à valider. |
+| BF-02 | Complet | `config/packages/security.yaml`, `src/Security/UserChecker.php` | Login throttling, mot de passe haché, compte actif/vérifié. |
+| BF-04 | Complet | `src/Controller/AdminUserController.php`, `src/Controller/StudentController.php`, `src/Controller/AcademicSupervisorController.php`, `src/Controller/CompanySupervisorController.php` | CRUD de comptes présent; Voters propres aux ressources absents. |
+| BF-06 | Cassé | `src/Controller/OfferController.php`, `src/Entity/Offer.php` | Publication administrateur uniquement; l'encadrant entreprise ne gère pas ses offres. Statuts anglais, pas de workflow Offre. |
+| BF-07 | Partiel | `src/Controller/OfferController.php`, templates `templates/offer/` | Consultation présente; filtres métier incomplets. |
+| BF-08 | Partiel | `src/Controller/OfferController.php`, `src/Controller/ApplicationController.php`, `src/Entity/Application.php` | Candidature présente; contrainte stage actif, unicité étudiant/offre et enum non implémentées. |
+| BF-09 | Partiel | `src/Controller/ApplicationController.php` | Acceptation/refus présents mais aucune création de `Internship` ni passage en attente de convention. |
+| BF-11 | Partiel | `src/Controller/ConventionController.php`, `src/Entity/Convention.php`, `src/Form/ConventionType.php` | Convention présente, mais soumission directe incomplète et modèle sans validations tracées centralisées. |
+| BF-12 | Partiel | `config/packages/workflow.yaml`, `src/Controller/ConventionController.php` | Workflow multi-niveaux present; rôles en partie codés, étapes finales à aligner sur la SPEC et sans Voters. |
+| BF-13 | Partiel | `config/packages/workflow.yaml`, `src/Controller/ConventionController.php` | Commentaire disponible sur certains rejets, mais correction obligatoire, retour DRAFT et annulation non complets. |
+| BF-15 | Partiel | `src/Entity/Milestone.php`, `src/Form/MilestoneType.php`, `src/Controller/MilestoneController.php` | CRUD présent; états et 4 types standards à aligner sur le workflow. |
+| BF-16 | Cassé | `src/Controller/MilestoneController.php`, `src/Form/DeliverableType.php`, `src/Entity/Deliverable.php` | Stockage actuel dans `public/uploads/deliverables/`, dépôt limité à l'admin, pas de contrôleur de téléchargement ni nom aléatoire sécurisé. |
+| BF-17 | Cassé | `src/Controller/MilestoneController.php` | Évaluation codée dans l'interface admin/livrable, pas de périmètre étudiant/encadrants ni de workflow jalon. |
+| BF-20 | Partiel | `src/Service/RiskCalculator.php` | Calcul présent mais pondération divergente de la SPEC, pas de `RiskRule`, pas de `RiskSnapshot`, pas de commande console. |
+| BF-21 | Partiel | `src/Entity/RiskScore.php`, `templates/risk_score/` | Facteurs JSON et affichage administrateur présents; dépendances/accès académie à renforcer. |
+| BF-22 | Absent | Pas de service ni de règle de notification de seuil trouvé | Aucune alerte unique au passage ÉLEVÉ. |
+| BF-24 | Partiel | `src/Entity/DefenseAvailability.php`, `src/Controller/DefenseController.php` | Disponibilités présentes; rôle académique et formulaire à confirmer selon périmètre. |
+| BF-25 | Complet | `src/Entity/DefenseRoom.php`, `src/Controller/DefenseController.php` | CRUD salles présent. |
+| BF-26 | Partiel | `src/Controller/DefenseController.php`, `src/Entity/DefenseEntity.php` | Composition de jury présente comme ManyToMany non typée par rôle. |
+| BF-27 | Partiel | `src/Service/DefenseScheduler.php`, `src/Controller/DefenseController.php` | Heuristique gloutonne présente; statut PFE/soutenance à aligner, contrôles applicatifs SQL à compléter. |
+| BF-29 | Absent | `src/Controller/DefenseController.php` | Aucun état de publication verrouillé ni notification de publication identifiée. |
+| BF-31 | Partiel | `src/Controller/HomeController.php`, `templates/home/index.html.twig` | Dashboard par rôle présent; cartes d'actions en attente, filtres et liens à terminer. |
+| BF-33 | Partiel | `src/Service/NotificationService.php`, `src/Entity/Notification.php`, `src/Controller/NotificationController.php` | Notifications internes présentes; aucun envoi e-mail identifié ni transport dédié métier. |
+
+## Écarts du modèle de données
+
+Entités absentes ou non couvrantes :
+
+- `AcademicPeriod`, `Skill`, `StudentSkill`, `OfferSkill`
+- `Internship`
+- `AgreementValidation`
+- `Comment`, `JournalEntry`
+- `RiskRule`, `RiskSnapshot`
+- `Room` dédiée avec contraintes; `Availability` académique indépendante
+- `JuryAssignment` avec rôle unique
+- `AuditLog`
+
+Entités présentes hors nomenclature ou à adapter : `PfeSubject` au lieu de l'entité cursus stage centrale,
+`Convention` au lieu de `Agreement`, `DefenseEntity` au lieu de `Defense`, `DefenseRoom` au lieu de `Room`,
+`RiskScore` au lieu d'un historique `RiskSnapshot`.
+
+Le modèle actuel utilise des chaînes pour les statuts au lieu d'enums PHP. Les contraintes UNIQUE
+étudiant+offre, entreprise+salle/creneau, défense+rôle et stage+période ne sont pas vérifiées dans cette
+audit comme entièrement disponibles.
+
+## Failles de sécurité repérées
+
+- Aucun Voter métier (`OfferVoter`, `InternshipVoter`, `AgreementVoter`, `MilestoneVoter`, `DefenseVoter`).
+- Certaines actions font des vérifications manuelles, mais plusieurs pages contrôlent surtout un rôle.
+- Les entités concernant l'étudiant ou les encadrants sont parfois manipulables sans filtre exact dans le périmètre.
+- Les livrables sont stockés sous `public/` et sont directement accessibles.
+- L'upload manque de nom aléatoire centralisé hors de `public/`, de journalisation et de téléchargement protégé.
+- Aucun `AuditLog` identifié.
+- Les règles CSRF existantes sur plusieurs opérations POST sont positives, mais doivent être vérifiées sur tous les POST du périmètre.
+
+## Qualité et tests
+
+- `tests/` ne contient actuellement que `tests/bootstrap.php`.
+- Aucun test PHPUnit n'est présent; aucune classe de test n'a donc été exécutée.
+- Aucun workflow de CI GitHub Actions identifié.
+- Aucun fichier `src/Command/app:risk:recalculate.php` ni commande de recalcul identifié.
+
+## Plan proposé
+
+1. B Offres et candidatures
+2. C Convention et workflow à trois niveaux
+3. D Jalons et livrables
+4. E Moteur de risque
+5. F Soutenances
+6. G Tableaux de bord et notifications
+
+Chaque phase nécessite une branche `feature/...`, migrations, entités/services/repositories, Voters,
+CSRF, formulaires, fixtures en mode `--append`, tests PHPUnit et commandes d'audit vertes.
+
+## Phase B - Offres et candidatures
+
+Implémentation réalisée sur la branche `feature/agent-work` :
+
+- BF-06 : le superviseur d'entreprise gère uniquement les offres de son entreprise; les statuts sont des
+  enums et les offres archivées sont conservées via `deletedAt`.
+- BF-07 : les étudiants voient uniquement les offres publiées et peuvent rechercher par titre,
+  description, entreprise, secteur ou lieu.
+- BF-08 : candidature avec formulaire validé et CSRF; doublon étudiant/offre bloqué par contrainte
+  unique, candidature refusée lorsqu'un stage est actif ou à risque.
+- BF-09 : décision limitée au superviseur propriétaire; l'acceptation crée un stage
+  `AWAITING_AGREEMENT` dans la période active et refuse un second stage de la même période.
+- Périodes : l'administration peut créer/modifier/supprimer des périodes et en désigner une active.
+  Une période utilisée par des stages ne peut pas être supprimée.
+- Voters : `OfferVoter` protège l'accès aux offres et `ApplicationVoter` limite les décisions aux
+  candidatures de l'entreprise du superviseur.
+- Fixtures de démonstration rendues idempotentes pour `doctrine:fixtures:load --append`.
+
+Fichiers principaux : `src/Entity/AcademicPeriod.php`, `src/Entity/Internship.php`,
+`src/Enum/OfferStatus.php`, `src/Enum/ApplicationStatus.php`, `src/Enum/InternshipStatus.php`,
+`src/Controller/AcademicPeriodController.php`, `src/Controller/OfferController.php`,
+`src/Controller/ApplicationController.php`, `src/Service/ApplicationWorkflow.php`,
+`src/Security/OfferVoter.php`, `src/Security/ApplicationVoter.php` et
+`src/Migrations/Version20261203204506.php`.
+
+La contrainte Composer est alignée sur PHP `>=8.2` dans `composer.json` et `composer.lock`;
+aucune dépendance n'a été modifiée. La commande Composer a signalé 39 avis de sécurité sur
+15 dépendances; leur examen et une éventuelle mise à niveau sont hors de la phase B.
+
+La création effective d'une convention après acceptation, les contrôles d'appartenance de stage et
+l'activation du workflow de convention restent à traiter en phase C.
+
+### Vérifications phase B
+
+- `php bin/console lint:container` : OK.
+- `php bin/console lint:twig templates` : 78 fichiers valides.
+- `php bin/console doctrine:schema:validate` : mappings corrects, schéma synchronisé.
+- `php bin/console doctrine:migrations:status` : 9 migrations exécutées, aucune en attente.
+- `php bin/console doctrine:schema:update --dump-sql` : aucune mise à jour en attente.
+- `php vendor/bin/phpunit` : 7 tests, 25 assertions, OK.
+- `php bin/console doctrine:fixtures:load --append --no-interaction` : fixtures chargées sans purge.
+- `composer check-platform-reqs` : PHP 8.2 et extensions requises vérifiés.

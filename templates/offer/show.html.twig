@@ -105,13 +105,7 @@
                     <div class="info-row">
                         <span class="info-label">Statut</span>
                         <span>
-                            {% if offer.status == 'Open' %}
-                                <span class="badge-open">Ouverte</span>
-                            {% elseif offer.status == 'Closed' %}
-                                <span class="badge-closed">Fermée</span>
-                            {% else %}
-                                <span class="badge-filled">Pourvue</span>
-                            {% endif %}
+                            <span class="badge {{ offer.statusBadgeClass }}">{{ offer.statusLabel }}</span>
                         </span>
                     </div>
                     <div class="info-row">
@@ -139,9 +133,9 @@
 
             <div class="danger-zone">
                 <h6><i class="bi bi-exclamation-triangle"></i> Zone de danger</h6>
-                <p>Supprimer cette offre et toutes les candidatures associées.</p>
-                <button type="button" class="btn btn-danger-custom" onclick="confirmDelete('{{ path('app_offer_delete', {id: offer.id}) }}', '{{ offer.title }}')">
-                    <i class="bi bi-trash"></i> Supprimer cette offre
+                <p>Archiver cette offre sans supprimer les candidatures déjà reçues.</p>
+                <button type="button" class="btn btn-danger-custom" onclick="confirmDelete('{{ path('app_offer_delete', {id: offer.id}) }}', '{{ offer.title|e('js') }}', '{{ csrf_token('delete_offer_' ~ offer.id) }}')">
+                    <i class="bi bi-archive"></i> Archiver cette offre
                 </button>
             </div>
         </div>
@@ -151,15 +145,15 @@
 
 {% block scripts %}
 <script>
-function confirmDelete(url, name) {
-    if (confirm('Êtes-vous sûr de vouloir supprimer l\'offre « ' + name + ' » ?')) {
+function confirmDelete(url, name, csrfToken) {
+    if (confirm('Êtes-vous sûr de vouloir archiver l\'offre « ' + name + ' » ?')) {
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = url;
         const token = document.createElement('input');
         token.type = 'hidden';
-        token.name = 'token';
-        token.value = '{{ csrf_token('delete') }}';
+        token.name = '_token';
+        token.value = csrfToken;
         form.appendChild(token);
         document.body.appendChild(form);
         form.submit();

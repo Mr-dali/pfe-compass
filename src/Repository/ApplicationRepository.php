@@ -3,6 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Application;
+use App\Entity\Company;
+use App\Entity\Offer;
+use App\Entity\Student;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -13,17 +16,17 @@ class ApplicationRepository extends ServiceEntityRepository
         parent::__construct($registry, Application::class);
     }
 
-    public function findByStatus(string $status): array
+    public function findByStatus(\App\Enum\ApplicationStatus $status): array
     {
         return $this->findBy(['status' => $status]);
     }
 
-    public function findByStudent(\App\Entity\Student $student): array
+    public function findByStudent(Student $student): array
     {
         return $this->findBy(['student' => $student], ['createdAt' => 'DESC']);
     }
 
-    public function findByOffer(\App\Entity\Offer $offer): array
+    public function findByOffer(Offer $offer): array
     {
         return $this->findBy(['offer' => $offer], ['createdAt' => 'DESC']);
     }
@@ -35,5 +38,22 @@ class ApplicationRepository extends ServiceEntityRepository
             ->groupBy('a.status')
             ->getQuery()
             ->getResult();
+    }
+
+    public function findByCompany(Company $company, ?\App\Enum\ApplicationStatus $status = null): array
+    {
+        $query = $this->createQueryBuilder('a')
+            ->addSelect('s', 'o')
+            ->join('a.student', 's')
+            ->join('a.offer', 'o')
+            ->andWhere('o.company = :company')
+            ->setParameter('company', $company)
+            ->orderBy('a.createdAt', 'DESC');
+
+        if ($status !== null && $status !== '') {
+            $query->andWhere('a.status = :status')->setParameter('status', $status->value);
+        }
+
+        return $query->getQuery()->getResult();
     }
 }

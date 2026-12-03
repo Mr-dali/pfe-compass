@@ -87,6 +87,11 @@
                         {% endif %}
                         {% if is_granted('ROLE_COMPANY_SUPERVISOR') %}
                         <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_offer_index') }}">
+                                <i class="bi bi-briefcase"></i> Mes offres
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="{{ path('app_application_company') }}">
                                 <i class="bi bi-envelope-paper"></i> Candidatures
                             </a>
@@ -120,8 +125,6 @@
                                 <li><a class="dropdown-item" href="{{ path('app_company_supervisor_index') }}">Encadrants Entreprises</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_track_index') }}">Filières</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ path('app_offer_index') }}"><i class="bi bi-briefcase"></i> Offres PFE</a></li>
-                                <li><a class="dropdown-item" href="{{ path('app_application_index') }}"><i class="bi bi-envelope-paper"></i> Candidatures</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_pfe_index') }}"><i class="bi bi-file-earmark-text"></i> Sujets PFE</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_convention_index') }}"><i class="bi bi-file-earmark-check"></i> Conventions</a></li>
                                 <li><a class="dropdown-item" href="{{ path('app_milestone_index') }}"><i class="bi bi-flag"></i> Jalons</a></li>
@@ -130,6 +133,13 @@
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="{{ path('app_defense_index') }}"><i class="bi bi-megaphone"></i> Soutenances</a></li>
                             </ul>
+                        </li>
+                        {% endif %}
+                        {% if is_granted('ROLE_ADMINISTRATION') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('app_academic_period_index') }}">
+                                <i class="bi bi-calendar-range"></i> Périodes académiques
+                            </a>
                         </li>
                         {% endif %}
                     </ul>

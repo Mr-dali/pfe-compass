@@ -3,171 +3,122 @@
 namespace App\Controller;
 
 use App\Entity\Application;
+use App\Entity\CompanySupervisor;
+use App\Entity\Student;
+use App\Enum\ApplicationStatus;
 use App\Repository\ApplicationRepository;
-use App\Repository\OfferRepository;
+use App\Security\ApplicationVoter;
+use App\Service\ApplicationWorkflow;
 use App\Service\NotificationService;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Csrf\CsrfTokenManager;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use DomainException;
 
 #[Route('/applications')]
 class ApplicationController extends AbstractController
 {
-    /**
-     * Admin sees all applications
-     */
-    #[Route('', name: 'app_application_index', methods: ['GET'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function index(ApplicationRepository $applications, Request $request): Response
-    {
-        $status = $request->query->get('status', '');
-
-        $qb = $applications->createQueryBuilder('a')
-            ->leftJoin('a.student', 's')
-            ->leftJoin('a.offer', 'o')
-            ->orderBy('a.createdAt', 'DESC');
-
-        if ($status) {
-            $qb->where('a.status = :status')->setParameter('status', $status);
-        }
-
-        return $this->render('application/index.html.twig', [
-            'applications' => $qb->getQuery()->getResult(),
-            'status' => $status,
-        ]);
-    }
-
-    /**
-     * Company supervisor sees applications for their company's offers
-     */
     #[Route('/my-company', name: 'app_application_company', methods: ['GET'])]
     #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
-    public function company(OfferRepository $offers, ApplicationRepository $applications, Request $request): Response
+    public function company(ApplicationRepository $applications, Request $request): Response
     {
-        $company = $this->getUser()->getCompany();
-        $companyOffers = $offers->findBy(['company' => $company]);
-        $offerIds = array_map(fn($o) => $o->getId(), $companyOffers);
+        $supervisor = $this->getUser();
+        if (!$supervisor instanceof CompanySupervisor || $supervisor->getCompany() === null) {
+            throw $this->createAccessDeniedException('Aucune entreprise n’est associée à ce compte.');
+        }
 
-        $status = $request->query->get('status', '');
-
-        $qb = $applications->createQueryBuilder('a')
-            ->leftJoin('a.student', 's')
-            ->leftJoin('a.offer', 'o')
-            ->where('a.offer IN (:offerIds)')
-            ->setParameter('offerIds', $offerIds)
-            ->orderBy('a.createdAt', 'DESC');
-
-        if ($status) {
-            $qb->andWhere('a.status = :status')->setParameter('status', $status);
+        $status = trim((string) $request->query->get('status', ''));
+        $allowedStatuses = array_map(static fn (ApplicationStatus $value): string => $value->value, ApplicationStatus::cases());
+        if ($status !== '' && !in_array($status, $allowedStatuses, true)) {
+            throw $this->createNotFoundException('Statut de candidature invalide.');
         }
 
         return $this->render('application/index.html.twig', [
-            'applications' => $qb->getQuery()->getResult(),
+            'applications' => $applications->findByCompany(
+                $supervisor->getCompany(),
+                $status === '' ? null : ApplicationStatus::from($status)
+            ),
             'status' => $status,
         ]);
     }
 
-    /**
-     * Student sees their own applications
-     */
     #[Route('/my-applications', name: 'app_application_mine', methods: ['GET'])]
     #[IsGranted('ROLE_STUDENT')]
     public function mine(ApplicationRepository $applications): Response
     {
         $student = $this->getUser();
+        if (!$student instanceof Student) {
+            throw $this->createAccessDeniedException();
+        }
 
         return $this->render('application/mine.html.twig', [
             'applications' => $applications->findByStudent($student),
         ]);
     }
 
-    /**
-     * Accept an application — Admin or Company Supervisor for their company's offers
-     */
     #[Route('/{id}/accept', name: 'app_application_accept', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function accept(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, NotificationService $notifService): Response
-    {
-        $user = $this->getUser();
-
-        // Admin can accept any application
-        if (!$this->isGranted('ROLE_ADMIN')) {
-            // Company supervisor can only accept applications for their company's offers
-            if (!$this->isGranted('ROLE_COMPANY_SUPERVISOR')) {
-                $this->addFlash('error', 'Accès non autorisé.');
-                return $this->redirectToRoute('app_application_mine');
-            }
-            $company = $user->getCompany();
-            $offerCompany = $application->getOffer()->getCompany();
-            if ($company !== $offerCompany) {
-                $this->addFlash('error', 'Accès non autorisé.');
-                return $this->redirectToRoute('app_application_company');
-            }
-            $redirectRoute = 'app_application_company';
-        } else {
-            $redirectRoute = 'app_application_index';
+    #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
+    public function accept(
+        Request $request,
+        Application $application,
+        ApplicationWorkflow $workflow,
+        NotificationService $notifications
+    ): Response {
+        $this->denyAccessUnlessGranted(ApplicationVoter::REVIEW, $application);
+        if (!$this->isCsrfTokenValid('accept', $request->request->get('token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
-        $token = $request->request->get('token');
-        if (!$csrfTokenManager->isTokenValid('accept', $token)) {
-            $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute($redirectRoute);
+        try {
+            $workflow->accept($application);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('app_application_company');
         }
 
-        $application->setStatus('Accepted');
-        $em->flush();
+        $notifications->applicationResult(
+            $application->getStudent(),
+            $application->getOffer()->getTitle(),
+            ApplicationStatus::ACCEPTED->value,
+            $application->getId()
+        );
+        $this->addFlash('success', 'Candidature acceptée; le stage est en attente de convention.');
 
-        $student = $application->getStudent();
-        $offer = $application->getOffer();
-        $notifService->applicationResult($student, $offer->getTitle(), 'Accepted', $application->getId());
-
-        $this->addFlash('success', 'Candidature acceptée.');
-        return $this->redirectToRoute($redirectRoute);
+        return $this->redirectToRoute('app_application_company');
     }
 
-    /**
-     * Reject an application — Admin or Company Supervisor for their company's offers
-     */
     #[Route('/{id}/reject', name: 'app_application_reject', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function reject(Request $request, Application $application, EntityManagerInterface $em, CsrfTokenManager $csrfTokenManager, NotificationService $notifService): Response
-    {
-        $user = $this->getUser();
-
-        // Admin can reject any application
-        if (!$this->isGranted('ROLE_ADMIN')) {
-            // Company supervisor can only reject applications for their company's offers
-            if (!$this->isGranted('ROLE_COMPANY_SUPERVISOR')) {
-                $this->addFlash('error', 'Accès non autorisé.');
-                return $this->redirectToRoute('app_application_mine');
-            }
-            $company = $user->getCompany();
-            $offerCompany = $application->getOffer()->getCompany();
-            if ($company !== $offerCompany) {
-                $this->addFlash('error', 'Accès non autorisé.');
-                return $this->redirectToRoute('app_application_company');
-            }
-            $redirectRoute = 'app_application_company';
-        } else {
-            $redirectRoute = 'app_application_index';
+    #[IsGranted('ROLE_COMPANY_SUPERVISOR')]
+    public function reject(
+        Request $request,
+        Application $application,
+        ApplicationWorkflow $workflow,
+        NotificationService $notifications
+    ): Response {
+        $this->denyAccessUnlessGranted(ApplicationVoter::REVIEW, $application);
+        if (!$this->isCsrfTokenValid('reject', $request->request->get('token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
-        $token = $request->request->get('token');
-        if (!$csrfTokenManager->isTokenValid('reject', $token)) {
-            $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute($redirectRoute);
+        try {
+            $workflow->reject($application);
+        } catch (DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('app_application_company');
         }
 
-        $application->setStatus('Rejected');
-        $em->flush();
-
-        $student = $application->getStudent();
-        $offer = $application->getOffer();
-        $notifService->applicationResult($student, $offer->getTitle(), 'Rejected', $application->getId());
-
+        $notifications->applicationResult(
+            $application->getStudent(),
+            $application->getOffer()->getTitle(),
+            ApplicationStatus::REJECTED->value,
+            $application->getId()
+        );
         $this->addFlash('success', 'Candidature refusée.');
-        return $this->redirectToRoute($redirectRoute);
+
+        return $this->redirectToRoute('app_application_company');
     }
 }

@@ -3,12 +3,14 @@
 namespace App\Entity;
 
 use App\Repository\OfferRepository;
+use App\Enum\OfferStatus;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: OfferRepository::class)]
+#[ORM\Table(name: 'offer')]
 class Offer
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -31,8 +33,8 @@ class Offer
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $location = null;
 
-    #[ORM\Column(length: 50, options: ['default' => 'Open'])]
-    private string $status = 'Open';
+    #[ORM\Column(length: 50, enumType: OfferStatus::class)]
+    private OfferStatus $status = OfferStatus::DRAFT;
 
     #[ORM\ManyToOne(inversedBy: 'offers')]
     #[ORM\JoinColumn(nullable: false)]
@@ -46,6 +48,9 @@ class Offer
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
 
     public function __construct()
     {
@@ -70,8 +75,8 @@ class Offer
     public function getLocation(): ?string { return $this->location; }
     public function setLocation(?string $v): static { $this->location = $v; return $this; }
 
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $v): static { $this->status = $v; return $this; }
+    public function getStatus(): OfferStatus { return $this->status; }
+    public function setStatus(OfferStatus $v): static { $this->status = $v; return $this; }
 
     public function getCompany(): ?Company { return $this->company; }
     public function setCompany(?Company $v): static { $this->company = $v; return $this; }
@@ -100,23 +105,28 @@ class Offer
     public function getUpdatedAt(): ?\DateTimeImmutable { return $this->updatedAt; }
     public function setUpdatedAt(?\DateTimeImmutable $v): static { $this->updatedAt = $v; return $this; }
 
+    public function getDeletedAt(): ?\DateTimeImmutable { return $this->deletedAt; }
+    public function setDeletedAt(?\DateTimeImmutable $v): static { $this->deletedAt = $v; return $this; }
+
+    public function isDeleted(): bool { return $this->deletedAt !== null; }
+
     public function getStatusBadgeClass(): string
     {
         return match ($this->status) {
-            'Open' => 'bg-success',
-            'Closed' => 'bg-danger',
-            'Filled' => 'bg-info text-dark',
-            default => 'bg-secondary',
+            OfferStatus::DRAFT => 'bg-secondary',
+            OfferStatus::PUBLISHED => 'bg-success',
+            OfferStatus::CLOSED => 'bg-danger',
+            OfferStatus::ARCHIVED => 'bg-dark',
         };
     }
 
     public function getStatusLabel(): string
     {
         return match ($this->status) {
-            'Open' => 'Ouverte',
-            'Closed' => 'Fermée',
-            'Filled' => 'Pourvue',
-            default => $this->status,
+            OfferStatus::DRAFT => 'Brouillon',
+            OfferStatus::PUBLISHED => 'Publiée',
+            OfferStatus::CLOSED => 'Fermée',
+            OfferStatus::ARCHIVED => 'Archivée',
         };
     }
 }

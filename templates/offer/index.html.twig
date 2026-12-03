@@ -105,13 +105,7 @@
                         </td>
                         <td>{{ offer.duration ?: '—' }}</td>
                         <td>
-                            {% if offer.status == 'Open' %}
-                                <span class="badge-open"><i class="bi bi-check-circle"></i> Ouverte</span>
-                            {% elseif offer.status == 'Closed' %}
-                                <span class="badge-closed"><i class="bi bi-x-circle"></i> Fermée</span>
-                            {% else %}
-                                <span class="badge-filled"><i class="bi bi-check-all"></i> Pourvue</span>
-                            {% endif %}
+                            <span class="badge {{ offer.statusBadgeClass }}">{{ offer.statusLabel }}</span>
                         </td>
                         <td>
                             <span class="fw-semibold">{{ offer.applications|length }}</span>
@@ -124,8 +118,8 @@
                                 <a href="{{ path('app_offer_edit', {id: offer.id}) }}" class="btn btn-sm" style="background:#e8efff; color:#3159a5; border-radius:8px; font-weight:600; padding:5px 12px;" title="Modifier">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#ef4444; border-radius:8px; font-weight:600; padding:5px 12px;" title="Supprimer" onclick="confirmDelete('{{ path('app_offer_delete', {id: offer.id}) }}', '{{ offer.title }}')">
-                                    <i class="bi bi-trash"></i>
+                                <button type="button" class="btn btn-sm" style="background:#fee2e2; color:#ef4444; border-radius:8px; font-weight:600; padding:5px 12px;" title="Archiver" onclick="confirmDelete('{{ path('app_offer_delete', {id: offer.id}) }}', '{{ offer.title|e('js') }}', '{{ csrf_token('delete_offer_' ~ offer.id) }}')">
+                                    <i class="bi bi-archive"></i>
                                 </button>
                             </div>
                         </td>
@@ -147,15 +141,15 @@
 
 {% block scripts %}
 <script>
-function confirmDelete(url, name) {
-    if (confirm('Êtes-vous sûr de vouloir supprimer l\'offre « ' + name + ' » ?')) {
+function confirmDelete(url, name, csrfToken) {
+    if (confirm('Êtes-vous sûr de vouloir archiver l\'offre « ' + name + ' » ?')) {
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = url;
         const token = document.createElement('input');
         token.type = 'hidden';
-        token.name = 'token';
-        token.value = '{{ csrf_token('delete') }}';
+        token.name = '_token';
+        token.value = csrfToken;
         form.appendChild(token);
         document.body.appendChild(form);
         form.submit();

@@ -1,3 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pfeSubject.title }} — Mon sujet PFE{% endblock %}
+
+{% block body %}
 {# Read-only view for non-admin users (students, supervisors) #}
 <style>
     body { background: #f0f4fa; }
@@ -195,3 +200,4 @@
         </div>
     </div>
 </div>
+{% endblock %}

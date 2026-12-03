@@ -79,3 +79,40 @@ framework:
                 mark_overdue:
                     from: OPEN
                     to: OVERDUE
+        defense_workflow:
+            type: 'workflow'
+            supports:
+                - 'App\Entity\DefenseEntity'
+            marking_store:
+                type: 'method'
+                property: workflowPlace
+            initial_marking: TO_PLAN
+            places:
+                - TO_PLAN
+                - PLANNED
+                - PUBLISHED
+                - RESCHEDULED
+                - COMPLETED
+                - CANCELLED
+            transitions:
+                plan:
+                    from: TO_PLAN
+                    to: PLANNED
+                publish:
+                    from: PLANNED
+                    to: PUBLISHED
+                reschedule:
+                    from: PUBLISHED
+                    to: RESCHEDULED
+                reschedule_again:
+                    from: RESCHEDULED
+                    to: RESCHEDULED
+                republish:
+                    from: RESCHEDULED
+                    to: PUBLISHED
+                complete_published:
+                    from: PUBLISHED
+                    to: COMPLETED
+                complete_rescheduled:
+                    from: RESCHEDULED
+                    to: COMPLETED

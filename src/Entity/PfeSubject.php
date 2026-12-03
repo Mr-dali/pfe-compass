@@ -170,4 +170,23 @@ class PfeSubject
         }
         return $this;
     }
+
+    public function getDefenses(): Collection { return $this->defenses; }
+    public function addDefense(DefenseEntity $v): static
+    {
+        if (!$this->defenses->contains($v)) {
+            $this->defenses->add($v);
+            if ($v->getPfeSubject() !== $this) {
+                $v->setPfeSubject($this);
+            }
+        }
+        return $this;
+    }
+    public function removeDefense(DefenseEntity $v): static
+    {
+        if ($this->defenses->removeElement($v) && $v->getPfeSubject() === $this) {
+            $v->setPfeSubject(null);
+        }
+        return $this;
+    }
 }

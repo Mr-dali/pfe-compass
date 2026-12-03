@@ -47,7 +47,7 @@ Convention : `DRAFT -> SUBMITTED -> COMPANY_APPROVED -> ACADEMIC_APPROVED -> VAL
 Milestone : `PLANNED -> OPEN -> SUBMITTED -> VALIDATED` ou `REVISION_REQUESTED -> SUBMITTED`;
 `OPEN -> OVERDUE -> SUBMITTED`.
 
-Defense : `TO_PLAN -> PLANNED -> PUBLISHED <-> RESCHEDULED -> COMPLETED`.
+Defense : `TO_PLAN -> PLANNED -> PUBLISHED <-> RESCHEDULED`; `PUBLISHED` et `RESCHEDULED` peuvent passer à `COMPLETED`.
 
 Offer : `DRAFT, PUBLISHED, CLOSED, ARCHIVED`.
 
@@ -73,11 +73,11 @@ Application : `SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN`.
 | BF-20 | Partiel | `src/Service/RiskCalculator.php` | Calcul présent mais pondération divergente de la SPEC, pas de `RiskRule`, pas de `RiskSnapshot`, pas de commande console. |
 | BF-21 | Partiel | `src/Entity/RiskScore.php`, `templates/risk_score/` | Facteurs JSON et affichage administrateur présents; dépendances/accès académie à renforcer. |
 | BF-22 | Absent | Pas de service ni de règle de notification de seuil trouvé | Aucune alerte unique au passage ÉLEVÉ. |
-| BF-24 | Partiel | `src/Entity/DefenseAvailability.php`, `src/Controller/DefenseController.php` | Disponibilités présentes; rôle académique et formulaire à confirmer selon périmètre. |
+| BF-24 | Complet | `src/Entity/DefenseAvailability.php`, `src/Controller/DefenseController.php` | Chaque acteur du jury déclare et supprime ses disponibilités; administration peut gérer l’ensemble. Les dates passées et plages invalides sont refusées. |
 | BF-25 | Complet | `src/Entity/DefenseRoom.php`, `src/Controller/DefenseController.php` | CRUD salles présent. |
 | BF-26 | Partiel | `src/Controller/DefenseController.php`, `src/Entity/DefenseEntity.php` | Composition de jury présente comme ManyToMany non typée par rôle. |
-| BF-27 | Partiel | `src/Service/DefenseScheduler.php`, `src/Controller/DefenseController.php` | Heuristique gloutonne présente; statut PFE/soutenance à aligner, contrôles applicatifs SQL à compléter. |
-| BF-29 | Absent | `src/Controller/DefenseController.php` | Aucun état de publication verrouillé ni notification de publication identifiée. |
+| BF-27 | Complet | `src/Service/DefenseScheduler.php`, `src/Controller/DefenseController.php` | Planification par créneaux communs de 15 minutes; capacité minimale de salle et conflits de salle/jury vérifiés contre le planning enregistré et les nouvelles affectations. |
+| BF-29 | Complet | `config/packages/workflow.yaml`, `src/Controller/DefenseController.php` | Publication explicite, transitions de replanification/fin, notifications aux participants et interdiction de supprimer une soutenance publiée. |
 | BF-31 | Partiel | `src/Controller/HomeController.php`, `templates/home/index.html.twig` | Dashboard par rôle présent; cartes d'actions en attente, filtres et liens à terminer. |
 | BF-33 | Partiel | `src/Service/NotificationService.php`, `src/Entity/Notification.php`, `src/Controller/NotificationController.php` | Notifications internes présentes; aucun envoi e-mail identifié ni transport dédié métier. |
 

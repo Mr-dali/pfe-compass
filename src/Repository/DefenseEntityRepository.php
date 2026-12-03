@@ -3,6 +3,8 @@
 namespace App\Repository;
 
 use App\Entity\DefenseEntity;
+use App\Entity\User;
+use App\Enum\DefenseStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,7 +18,7 @@ class DefenseEntityRepository extends ServiceEntityRepository
         parent::__construct($registry, DefenseEntity::class);
     }
 
-    public function findByStatus(string $status): array
+    public function findByStatus(DefenseStatus $status): array
     {
         return $this->createQueryBuilder('d')
             ->andWhere('d.status = :status')
@@ -41,6 +43,27 @@ class DefenseEntityRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('d')
             ->select('d.status, COUNT(d) as count')
             ->groupBy('d.status')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return DefenseEntity[]
+     */
+    public function findVisibleTo(User $user): array
+    {
+        return $this->createQueryBuilder('d')
+            ->leftJoin('d.juryMembers', 'jury')
+            ->andWhere('d.status IN (:statuses)')
+            ->andWhere('(d.pfeSubject.student = :user OR jury = :user)')
+            ->setParameter('statuses', [
+                DefenseStatus::PUBLISHED,
+                DefenseStatus::RESCHEDULED,
+                DefenseStatus::COMPLETED,
+            ])
+            ->setParameter('user', $user)
+            ->distinct()
+            ->orderBy('d.defenseDate', 'ASC')
             ->getQuery()
             ->getResult();
     }

@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\DefenseAvailabilityRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: DefenseAvailabilityRepository::class)]
 #[ORM\Table(name: 'defense_availability')]
@@ -28,6 +29,23 @@ class DefenseAvailability
     #[ORM\Column(type: 'time')]
     #[Assert\NotBlank(message: 'L\'heure de fin est obligatoire.')]
     private ?\DateTimeInterface $endTime = null;
+
+    #[Assert\Callback]
+    public function validateAvailability(ExecutionContextInterface $context): void
+    {
+        if ($this->date !== null && $this->date->format('Y-m-d') < (new \DateTimeImmutable('today'))->format('Y-m-d')) {
+            $context->buildViolation('La date de disponibilité ne peut pas être passée.')
+                ->atPath('date')
+                ->addViolation();
+        }
+
+        if ($this->startTime !== null && $this->endTime !== null
+            && $this->endTime->format('H:i:s') <= $this->startTime->format('H:i:s')) {
+            $context->buildViolation('L’heure de fin doit être postérieure à l’heure de début.')
+                ->atPath('endTime')
+                ->addViolation();
+        }
+    }
 
     public function getId(): ?int { return $this->id; }
 

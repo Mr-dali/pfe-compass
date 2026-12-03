@@ -2,11 +2,10 @@
 
 namespace App\Service;
 
-use App\Entity\DefenseAvailability;
 use App\Entity\DefenseEntity;
-use App\Entity\DefenseRoom;
 use App\Entity\PfeSubject;
 use App\Entity\User;
+use App\Enum\DefenseStatus;
 use App\Repository\DefenseAvailabilityRepository;
 use App\Repository\DefenseEntityRepository;
 use App\Repository\DefenseRoomRepository;
@@ -15,284 +14,393 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class DefenseScheduler
 {
+    private const DEFENSE_DURATION_MINUTES = 60;
+    private const SLOT_STEP_MINUTES = 15;
+
+    /** @var DefenseEntity[] */
+    private array $scheduledDefenses = [];
+
     public function __construct(
         private EntityManagerInterface $em,
         private PfeSubjectRepository $pfeSubjectRepo,
         private DefenseRoomRepository $defenseRoomRepo,
         private DefenseAvailabilityRepository $defenseAvailabilityRepo,
-        private DefenseEntityRepository $defenseEntityRepo
+        private DefenseEntityRepository $defenseEntityRepo,
+        private DefenseWorkflow $defenseWorkflow,
     ) {
     }
 
-    /**
-     * Greedy heuristic for conflict-free defense scheduling.
-     * 
-     * Algorithm:
-     * 1. Find all PFE subjects that need scheduling (Completed/Under Review status, no defense yet)
-     * 2. For each PFE, collect required jury members (student, academic supervisor, company supervisor)
-     * 3. Find common availability slots for all jury members
-     * 4. Sort PFEs by number of available slots (fewest first — most constrained first)
-     * 5. Assign room + time slot greedily, avoiding conflicts
-     */
     public function schedule(): array
     {
-        // Get PFE subjects that need scheduling
-        $pfeSubjects = $this->pfeSubjectRepo->findBy([
-            'status' => ['Completed', 'Under Review']
-        ]);
+        $this->scheduledDefenses = [];
+        $pfeSubjects = $this->pfeSubjectRepo->findBy(['status' => ['Completed', 'Under Review']]);
+        $toSchedule = array_values(array_filter(
+            $pfeSubjects,
+            static fn (PfeSubject $pfe): bool => $pfe->getDefenses()->isEmpty(),
+        ));
 
-        // Filter out those that already have a defense
-        $toSchedule = [];
-        foreach ($pfeSubjects as $pfe) {
-            if ($pfe->getDefenses()->count() === 0) {
-                $toSchedule[] = $pfe;
-            }
-        }
-
-        if (empty($toSchedule)) {
+        if ($toSchedule === []) {
             return ['scheduled' => 0, 'failed' => 0, 'details' => []];
         }
 
-        // Get all rooms
         $rooms = $this->defenseRoomRepo->findAll();
-        if (empty($rooms)) {
-            return ['scheduled' => 0, 'failed' => count($toSchedule), 'details' => ['No rooms available']];
+        if ($rooms === []) {
+            return ['scheduled' => 0, 'failed' => count($toSchedule), 'details' => ['Aucune salle disponible.']];
         }
 
-        // For each PFE, compute jury members and available slots
         $pfeData = [];
+        $details = [];
         foreach ($toSchedule as $pfe) {
+            if ($pfe->getAcademicSupervisor() === null) {
+                $details[] = "Impossible de planifier '{$pfe->getTitle()}' : aucun encadrant académique n’est assigné.";
+                continue;
+            }
+
             $juryMembers = $this->getJuryMembers($pfe);
-            $availableSlots = $this->getCommonSlots($juryMembers);
-            
             $pfeData[] = [
                 'pfe' => $pfe,
                 'juryMembers' => $juryMembers,
-                'availableSlots' => $availableSlots,
+                'availableSlots' => $this->getCommonSlots($juryMembers),
             ];
         }
 
-        // Sort by number of available slots (fewest first — most constrained first)
-        usort($pfeData, function ($a, $b) {
-            return count($a['availableSlots']) <=> count($b['availableSlots']);
-        });
+        usort(
+            $pfeData,
+            static fn (array $a, array $b): int => count($a['availableSlots']) <=> count($b['availableSlots']),
+        );
 
-        // Track occupied slots: date + time + room => true
-        $occupiedRooms = []; // ['2024-06-01 09:00' => [roomId1, roomId2]]
-        // Track occupied slots: date + time + userId => true
-        $occupiedUsers = []; // ['2024-06-01 09:00' => [userId1, userId2]]
-
+        $reservations = $this->defenseEntityRepo->findAll();
         $scheduled = 0;
-        $failed = 0;
-        $details = [];
+        $failed = count($details);
 
         foreach ($pfeData as $data) {
+            /** @var PfeSubject $pfe */
             $pfe = $data['pfe'];
+            /** @var User[] $juryMembers */
             $juryMembers = $data['juryMembers'];
             $availableSlots = $data['availableSlots'];
 
-            if (empty($availableSlots)) {
+            if ($availableSlots === []) {
                 $failed++;
-                $details[] = "Unable to schedule '{$pfe->getTitle()}': no common availability for jury members";
+                $details[] = "Impossible de planifier '{$pfe->getTitle()}' : aucune disponibilité commune pour le jury.";
                 continue;
             }
 
             $assigned = false;
             foreach ($availableSlots as $slot) {
-                $slotKey = $slot['date']->format('Y-m-d') . ' ' . $slot['startTime']->format('H:i');
-
-                // Check if any jury member is already booked at this slot
-                $userConflict = false;
-                foreach ($juryMembers as $member) {
-                    if (isset($occupiedUsers[$slotKey]) && in_array($member->getId(), $occupiedUsers[$slotKey])) {
-                        $userConflict = true;
-                        break;
-                    }
-                }
-                if ($userConflict) {
-                    continue;
-                }
-
-                // Find an available room
-                $roomAssigned = null;
                 foreach ($rooms as $room) {
-                    if (!isset($occupiedRooms[$slotKey]) || !in_array($room->getId(), $occupiedRooms[$slotKey])) {
-                        $roomAssigned = $room;
-                        break;
+                    if ($room->getCapacity() < count($juryMembers)) {
+                        continue;
                     }
-                }
 
-                if ($roomAssigned === null) {
-                    continue;
-                }
+                    $defense = new DefenseEntity();
+                    $defense
+                        ->setPfeSubject($pfe)
+                        ->setDefenseDate(new \DateTime(
+                            $slot['date']->format('Y-m-d') . ' ' . $slot['startTime']->format('H:i'),
+                        ))
+                        ->setDefenseRoom($room);
 
-                // Create defense
-                $defense = new DefenseEntity();
-                $defense->setPfeSubject($pfe);
-                $defense->setDefenseDate(new \DateTime(
-                    $slot['date']->format('Y-m-d') . ' ' . $slot['startTime']->format('H:i')
-                ));
-                $defense->setDefenseRoom($roomAssigned);
-                foreach ($juryMembers as $member) {
-                    $defense->addJuryMember($member);
-                }
+                    foreach ($juryMembers as $member) {
+                        $defense->addJuryMember($member);
+                    }
 
-                $this->em->persist($defense);
+                    if (!$this->isConflictFree($defense, $reservations)) {
+                        continue;
+                    }
 
-                // Mark as occupied
-                if (!isset($occupiedRooms[$slotKey])) {
-                    $occupiedRooms[$slotKey] = [];
+                    $this->defenseWorkflow->plan($defense);
+                    $this->em->persist($defense);
+                    $reservations[] = $defense;
+                    $this->scheduledDefenses[] = $defense;
+                    $scheduled++;
+                    $assigned = true;
+                    $details[] = "Soutenance planifiée pour '{$pfe->getTitle()}' le "
+                        . $slot['date']->format('d/m/Y') . ' à ' . $slot['startTime']->format('H:i') . '.';
+                    break 2;
                 }
-                $occupiedRooms[$slotKey][] = $roomAssigned->getId();
-
-                if (!isset($occupiedUsers[$slotKey])) {
-                    $occupiedUsers[$slotKey] = [];
-                }
-                foreach ($juryMembers as $member) {
-                    $occupiedUsers[$slotKey][] = $member->getId();
-                }
-
-                $scheduled++;
-                $assigned = true;
-                $details[] = "Scheduled '{$pfe->getTitle()}' on " . $slot['date']->format('d/m/Y') . ' at ' . $slot['startTime']->format('H:i');
-                break;
             }
 
             if (!$assigned) {
                 $failed++;
-                $details[] = "Unable to schedule '{$pfe->getTitle()}': no available slot without conflicts";
+                $details[] = "Impossible de planifier '{$pfe->getTitle()}' : aucun créneau disponible sans conflit.";
             }
         }
 
         $this->em->flush();
 
-        return [
-            'scheduled' => $scheduled,
-            'failed' => $failed,
-            'details' => $details,
-        ];
+        return ['scheduled' => $scheduled, 'failed' => $failed, 'details' => $details];
     }
 
     /**
-     * Get the defenses that were just scheduled (called after schedule()).
+     * Returns only the defenses created by the most recent schedule() call.
+     *
+     * @return DefenseEntity[]
      */
     public function getScheduledDefenses(): array
     {
-        return $this->defenseRepo->findBy([], ['defenseDate' => 'ASC']);
+        return $this->scheduledDefenses;
+    }
+
+    public function isSlotAvailable(DefenseEntity $candidate): bool
+    {
+        $date = $candidate->getDefenseDate();
+        $juryMembers = $this->getDefenseMembers($candidate);
+
+        if ($date === null || $candidate->getDefenseRoom() === null || $juryMembers === []
+            || $candidate->getDefenseRoom()->getCapacity() < count($juryMembers)
+            || $date < new \DateTimeImmutable()) {
+            return false;
+        }
+
+        $start = $this->minutesAfterMidnight($date);
+        $end = $start + self::DEFENSE_DURATION_MINUTES;
+        foreach ($juryMembers as $member) {
+            if (!$this->hasAvailability($member, $date, $start, $end)) {
+                return false;
+            }
+        }
+
+        return $this->isConflictFree($candidate, $this->defenseEntityRepo->findAll());
     }
 
     /**
-     * Get jury members for a PFE subject.
+     * @param User[] $users
+     * @return array<int, array{date: \DateTimeImmutable, startTime: \DateTimeImmutable, endTime: \DateTimeImmutable}>
+     */
+    private function getCommonSlots(array $users): array
+    {
+        if ($users === []) {
+            return [];
+        }
+
+        $availabilitiesByDate = [];
+        foreach ($users as $user) {
+            foreach ($this->defenseAvailabilityRepo->findByUser($user) as $availability) {
+                $date = $availability->getDate();
+                $start = $availability->getStartTime();
+                $end = $availability->getEndTime();
+                if ($date === null || $start === null || $end === null) {
+                    continue;
+                }
+
+                $dateKey = $date->format('Y-m-d');
+                $userKey = $this->userKey($user);
+                $availabilitiesByDate[$dateKey][$userKey][] = [
+                    'start' => $this->minutesAfterMidnight($start),
+                    'end' => $this->minutesAfterMidnight($end),
+                ];
+            }
+        }
+
+        $slots = [];
+        $now = new \DateTimeImmutable();
+        foreach ($availabilitiesByDate as $dateString => $userWindows) {
+            if ($dateString < (new \DateTimeImmutable('today'))->format('Y-m-d')) {
+                continue;
+            }
+
+            $allUsersAvailable = true;
+            foreach ($users as $user) {
+                if (empty($userWindows[$this->userKey($user)])) {
+                    $allUsersAvailable = false;
+                    break;
+                }
+            }
+            if (!$allUsersAvailable) {
+                continue;
+            }
+
+            $candidateStarts = [];
+            foreach ($userWindows as $windows) {
+                foreach ($windows as $window) {
+                    for (
+                        $start = $window['start'];
+                        $start + self::DEFENSE_DURATION_MINUTES <= $window['end'];
+                        $start += self::SLOT_STEP_MINUTES
+                    ) {
+                        $candidateStarts[$start] = true;
+                    }
+                }
+            }
+            ksort($candidateStarts);
+
+            foreach (array_keys($candidateStarts) as $start) {
+                $end = $start + self::DEFENSE_DURATION_MINUTES;
+                $candidateDateTime = (new \DateTimeImmutable($dateString))
+                    ->setTime(intdiv($start, 60), $start % 60);
+                if ($candidateDateTime < $now) {
+                    continue;
+                }
+
+                $common = true;
+                foreach ($users as $user) {
+                    if (!$this->windowsContain($userWindows[$this->userKey($user)], $start, $end)) {
+                        $common = false;
+                        break;
+                    }
+                }
+                if (!$common) {
+                    continue;
+                }
+
+                $date = new \DateTimeImmutable($dateString);
+                $slots[] = [
+                    'date' => $date,
+                    'startTime' => $this->timeFromMinutes($start),
+                    'endTime' => $this->timeFromMinutes($end),
+                ];
+            }
+        }
+
+        usort(
+            $slots,
+            static fn (array $a, array $b): int => [$a['date']->format('Y-m-d'), $a['startTime']->format('H:i')]
+                <=> [$b['date']->format('Y-m-d'), $b['startTime']->format('H:i')],
+        );
+
+        return $slots;
+    }
+
+    private function hasAvailability(User $user, \DateTimeInterface $date, int $start, int $end): bool
+    {
+        foreach ($this->defenseAvailabilityRepo->findByUser($user) as $availability) {
+            if ($availability->getDate()?->format('Y-m-d') !== $date->format('Y-m-d')) {
+                continue;
+            }
+
+            $windowStart = $availability->getStartTime();
+            $windowEnd = $availability->getEndTime();
+            if ($windowStart !== null && $windowEnd !== null
+                && $this->minutesAfterMidnight($windowStart) <= $start
+                && $this->minutesAfterMidnight($windowEnd) >= $end) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array{start: int, end: int}[] $windows
+     */
+    private function windowsContain(array $windows, int $start, int $end): bool
+    {
+        foreach ($windows as $window) {
+            if ($window['start'] <= $start && $window['end'] >= $end) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param DefenseEntity[] $reservations
+     */
+    private function isConflictFree(DefenseEntity $candidate, array $reservations): bool
+    {
+        $candidateDate = $candidate->getDefenseDate();
+        $candidateRoom = $candidate->getDefenseRoom();
+        if ($candidateDate === null || $candidateRoom === null) {
+            return false;
+        }
+
+        $candidateStart = $this->minutesAfterMidnight($candidateDate);
+        $candidateEnd = $candidateStart + self::DEFENSE_DURATION_MINUTES;
+        $candidateMembers = $this->getDefenseMembers($candidate);
+
+        foreach ($reservations as $reservation) {
+            if ($reservation === $candidate
+                || ($candidate->getId() !== null && $reservation->getId() === $candidate->getId())
+                || in_array($reservation->getStatus(), [DefenseStatus::COMPLETED, DefenseStatus::CANCELLED], true)) {
+                continue;
+            }
+
+            $reservedDate = $reservation->getDefenseDate();
+            if ($reservedDate === null || $reservedDate->format('Y-m-d') !== $candidateDate->format('Y-m-d')) {
+                continue;
+            }
+
+            $reservedStart = $this->minutesAfterMidnight($reservedDate);
+            $overlaps = $candidateStart < $reservedStart + self::DEFENSE_DURATION_MINUTES
+                && $reservedStart < $candidateEnd;
+            if (!$overlaps) {
+                continue;
+            }
+
+            $reservedRoom = $reservation->getDefenseRoom();
+            $sameRoom = $reservedRoom === $candidateRoom
+                || ($reservedRoom !== null && $reservedRoom->getId() !== null
+                    && $reservedRoom->getId() === $candidateRoom->getId());
+            if ($sameRoom
+                || $this->shareMember($candidateMembers, $this->getDefenseMembers($reservation))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return User[]
      */
     private function getJuryMembers(PfeSubject $pfe): array
     {
         $members = [];
-        
-        // Student
-        $student = $pfe->getStudent();
-        if ($student) {
-            $members[] = $student;
-        }
-
-        // Academic supervisor
-        $academic = $pfe->getAcademicSupervisor();
-        if ($academic) {
-            $members[] = $academic;
-        }
-
-        // Company supervisor
-        $companySup = $pfe->getCompanySupervisor();
-        if ($companySup) {
-            $members[] = $companySup;
+        foreach ([$pfe->getStudent(), $pfe->getAcademicSupervisor(), $pfe->getCompanySupervisor()] as $member) {
+            if ($member !== null && !in_array($member, $members, true)) {
+                $members[] = $member;
+            }
         }
 
         return $members;
     }
 
     /**
-     * Find common availability slots for a group of users.
-     * Returns array of ['date' => DateTime, 'startTime' => DateTime, 'endTime' => DateTime]
+     * @return User[]
      */
-    private function getCommonSlots(array $users): array
+    private function getDefenseMembers(DefenseEntity $defense): array
     {
-        if (empty($users)) {
-            return [];
+        $members = $defense->getJuryMembers()->toArray();
+        $student = $defense->getStudent();
+        if ($student !== null && !in_array($student, $members, true)) {
+            $members[] = $student;
         }
 
-        // Get all availabilities for all users
-        $allAvailabilities = [];
-        foreach ($users as $user) {
-            $availabilities = $this->defenseAvailabilityRepo->findByUser($user);
-            foreach ($availabilities as $avail) {
-                $dateKey = $avail->getDate()->format('Y-m-d');
-                if (!isset($allAvailabilities[$dateKey])) {
-                    $allAvailabilities[$dateKey] = [];
-                }
-                $allAvailabilities[$dateKey][$user->getId()][] = $avail;
-            }
-        }
+        return $members;
+    }
 
-        // Find common slots per date
-        $commonSlots = [];
-        foreach ($allAvailabilities as $dateStr => $userAvails) {
-            // Check if all users have availability on this date
-            if (count($userAvails) !== count($users)) {
-                continue;
-            }
-
-            // Find overlapping time slots
-            $date = new \DateTime($dateStr);
-            
-            // Get all unique start times
-            $allStartTimes = [];
-            foreach ($userAvails as $userId => $avails) {
-                foreach ($avails as $avail) {
-                    $allStartTimes[] = $avail->getStartTime();
-                }
-            }
-            
-            // Sort start times
-            usort($allStartTimes, function ($a, $b) {
-                return $a <=> $b;
-            });
-
-            foreach ($allStartTimes as $startTime) {
-                // Check if all users are available at this start time
-                $allAvailable = true;
-                $minEndTime = null;
-
-                foreach ($users as $user) {
-                    $found = false;
-                    foreach ($userAvails[$user->getId()] ?? [] as $avail) {
-                        if ($avail->getStartTime() <= $startTime && $avail->getEndTime() >= $startTime) {
-                            $found = true;
-                            if ($minEndTime === null || $avail->getEndTime() < $minEndTime) {
-                                $minEndTime = $avail->getEndTime();
-                            }
-                            break;
-                        }
-                    }
-                    if (!$found) {
-                        $allAvailable = false;
-                        break;
-                    }
-                }
-
-                if ($allAvailable && $minEndTime !== null) {
-                    // Defense duration: 1 hour
-                    $endTime = clone $startTime;
-                    $endTime->modify('+1 hour');
-                    if ($endTime <= $minEndTime) {
-                        $commonSlots[] = [
-                            'date' => $date,
-                            'startTime' => $startTime,
-                            'endTime' => $endTime,
-                        ];
-                    }
+    /**
+     * @param User[] $first
+     * @param User[] $second
+     */
+    private function shareMember(array $first, array $second): bool
+    {
+        foreach ($first as $firstMember) {
+            foreach ($second as $secondMember) {
+                if ($firstMember === $secondMember
+                    || ($firstMember->getId() !== null && $firstMember->getId() === $secondMember->getId())) {
+                    return true;
                 }
             }
         }
 
-        return $commonSlots;
+        return false;
+    }
+
+    private function userKey(User $user): string
+    {
+        return $user->getId() === null ? 'new-' . spl_object_id($user) : 'id-' . $user->getId();
+    }
+
+    private function minutesAfterMidnight(\DateTimeInterface $time): int
+    {
+        return ((int) $time->format('H') * 60) + (int) $time->format('i');
+    }
+
+    private function timeFromMinutes(int $minutes): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(sprintf('1970-01-01 %02d:%02d', intdiv($minutes, 60), $minutes % 60));
     }
 }

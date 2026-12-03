@@ -15,12 +15,15 @@ class DefenseAvailabilityType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder
-            ->add('user', EntityType::class, [
+        if ($options['allow_user_selection']) {
+            $builder->add('user', EntityType::class, [
                 'class' => User::class,
                 'choice_label' => 'fullName',
                 'label' => 'Personne',
-            ])
+            ]);
+        }
+
+        $builder
             ->add('date', DateType::class, [
                 'label' => 'Date',
                 'widget' => 'single_text',
@@ -37,6 +40,10 @@ class DefenseAvailabilityType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => DefenseAvailability::class]);
+        $resolver->setDefaults([
+            'data_class' => DefenseAvailability::class,
+            'allow_user_selection' => true,
+        ]);
+        $resolver->setAllowedTypes('allow_user_selection', 'bool');
     }
 }

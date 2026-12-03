@@ -6,16 +6,19 @@ use App\Entity\DefenseAvailability;
 use App\Entity\DefenseEntity;
 use App\Entity\DefenseRoom;
 use App\Entity\User;
+use App\Enum\DefenseStatus;
 use App\Form\DefenseAvailabilityType;
+use App\Form\DefenseRescheduleType;
 use App\Form\DefenseRoomType;
 use App\Repository\DefenseAvailabilityRepository;
 use App\Repository\DefenseEntityRepository;
 use App\Repository\DefenseRoomRepository;
-use App\Repository\UserRepository;
 use App\Service\DefenseScheduler;
+use App\Service\DefenseWorkflow;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,15 +26,12 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/admin/defense')]
 class DefenseController extends AbstractController
 {
-    // ==================== ROOMS ====================
-
     #[Route('/rooms', name: 'app_defense_room_index')]
     public function roomIndex(DefenseRoomRepository $repo): Response
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return $this->render('defense/room_index.html.twig', [
-            'rooms' => $repo->findAll(),
-        ]);
+
+        return $this->render('defense/room_index.html.twig', ['rooms' => $repo->findAll()]);
     }
 
     #[Route('/rooms/new', name: 'app_defense_room_new')]
@@ -39,6 +39,7 @@ class DefenseController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $form = $this->createForm(DefenseRoomType::class);
+
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => null]);
     }
 
@@ -53,8 +54,10 @@ class DefenseController extends AbstractController
             $em->persist($room);
             $em->flush();
             $this->addFlash('success', 'Salle ajoutée avec succès.');
+
             return $this->redirectToRoute('app_defense_room_index');
         }
+
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => $room]);
     }
 
@@ -63,6 +66,7 @@ class DefenseController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $form = $this->createForm(DefenseRoomType::class, $room);
+
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => $room]);
     }
 
@@ -75,8 +79,10 @@ class DefenseController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $em->flush();
             $this->addFlash('success', 'Salle modifiée avec succès.');
+
             return $this->redirectToRoute('app_defense_room_index');
         }
+
         return $this->render('defense/room_form.html.twig', ['form' => $form, 'room' => $room]);
     }
 
@@ -84,122 +90,308 @@ class DefenseController extends AbstractController
     public function roomDelete(Request $request, DefenseRoom $room, EntityManagerInterface $em): Response
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $token = $request->request->get('_token');
-        if (!$this->isCsrfTokenValid('delete', $token)) {
+        if (!$this->isCsrfTokenValid('delete', $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
+
             return $this->redirectToRoute('app_defense_room_index');
         }
+
         $em->remove($room);
         $em->flush();
         $this->addFlash('success', 'Salle supprimée.');
+
         return $this->redirectToRoute('app_defense_room_index');
     }
-
-    // ==================== AVAILABILITIES ====================
 
     #[Route('/availabilities', name: 'app_defense_availability_index')]
     public function availabilityIndex(DefenseAvailabilityRepository $repo): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $this->denyUnlessAvailabilityActor();
+        $availabilities = $this->canManageAllAvailabilities()
+            ? $repo->findBy([], ['date' => 'ASC', 'startTime' => 'ASC'])
+            : $repo->findByUser($this->currentUser());
+
         return $this->render('defense/availability_index.html.twig', [
-            'availabilities' => $repo->findAll(),
+            'availabilities' => $availabilities,
+            'canManageAll' => $this->canManageAllAvailabilities(),
         ]);
     }
 
     #[Route('/availabilities/new', name: 'app_defense_availability_new')]
     public function availabilityNew(): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $form = $this->createForm(DefenseAvailabilityType::class);
-        return $this->render('defense/availability_form.html.twig', ['form' => $form, 'availability' => null]);
+        $this->denyUnlessAvailabilityActor();
+        $form = $this->createForm(DefenseAvailabilityType::class, new DefenseAvailability(), [
+            'allow_user_selection' => $this->canManageAllAvailabilities(),
+        ]);
+
+        return $this->render('defense/availability_form.html.twig', ['form' => $form]);
     }
 
     #[Route('/availabilities/create', name: 'app_defense_availability_create', methods: ['POST'])]
     public function availabilityCreate(Request $request, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $avail = new DefenseAvailability();
-        $form = $this->createForm(DefenseAvailabilityType::class, $avail);
+        $this->denyUnlessAvailabilityActor();
+        $availability = new DefenseAvailability();
+        $canManageAll = $this->canManageAllAvailabilities();
+        $form = $this->createForm(DefenseAvailabilityType::class, $availability, [
+            'allow_user_selection' => $canManageAll,
+        ]);
         $form->handleRequest($request);
+
         if ($form->isSubmitted() && $form->isValid()) {
-            $em->persist($avail);
+            if (!$canManageAll) {
+                $availability->setUser($this->currentUser());
+            }
+            $em->persist($availability);
             $em->flush();
             $this->addFlash('success', 'Disponibilité ajoutée.');
+
             return $this->redirectToRoute('app_defense_availability_index');
         }
-        return $this->render('defense/availability_form.html.twig', ['form' => $form, 'availability' => $avail]);
+
+        return $this->render('defense/availability_form.html.twig', ['form' => $form]);
     }
 
     #[Route('/availabilities/{id}/delete', name: 'app_defense_availability_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function availabilityDelete(Request $request, DefenseAvailability $avail, EntityManagerInterface $em): Response
-    {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $token = $request->request->get('_token');
-        if (!$this->isCsrfTokenValid('delete', $token)) {
+    public function availabilityDelete(
+        Request $request,
+        DefenseAvailability $availability,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyUnlessAvailabilityActor();
+        if (!$this->canManageAllAvailabilities() && $availability->getUser() !== $this->currentUser()) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->isCsrfTokenValid('delete', $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
+
             return $this->redirectToRoute('app_defense_availability_index');
         }
-        $em->remove($avail);
+
+        $em->remove($availability);
         $em->flush();
         $this->addFlash('success', 'Disponibilité supprimée.');
+
         return $this->redirectToRoute('app_defense_availability_index');
     }
-
-    // ==================== DEFENSES ====================
 
     #[Route('/list', name: 'app_defense_index')]
     public function index(DefenseEntityRepository $repo): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $canManage = $this->canManageDefenses();
+        $defenses = $canManage
+            ? $repo->findBy([], ['defenseDate' => 'ASC'])
+            : $repo->findVisibleTo($this->currentUser());
+
         return $this->render('defense/index.html.twig', [
-            'defenses' => $repo->findBy([], ['defenseDate' => 'ASC']),
+            'defenses' => $defenses,
+            'canManage' => $canManage,
         ]);
     }
 
     #[Route('/{id}', name: 'app_defense_show', requirements: ['id' => '\d+'])]
     public function show(DefenseEntity $defense): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        return $this->render('defense/show.html.twig', ['defense' => $defense]);
+        $this->denyAccessUnlessGranted('DEFENSE_VIEW', $defense);
+
+        return $this->render('defense/show.html.twig', [
+            'defense' => $defense,
+            'canManage' => $this->canManageDefenses(),
+        ]);
     }
 
     #[Route('/schedule', name: 'app_defense_schedule', methods: ['POST'])]
-    public function schedule(DefenseScheduler $scheduler, Request $request, NotificationService $notifService, DefenseEntityRepository $defenseRepo): Response
+    public function schedule(DefenseScheduler $scheduler, Request $request): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $token = $request->request->get('_token');
-        if (!$this->isCsrfTokenValid('schedule', $token)) {
+        $this->denyUnlessDefenseManager();
+        if (!$this->isCsrfTokenValid('schedule', $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
+
             return $this->redirectToRoute('app_defense_index');
         }
-        $result = $scheduler->schedule();
 
-        // Send notifications to all jury members for newly scheduled defenses
-        $defenses = $scheduler->getScheduledDefenses();
+        $result = $scheduler->schedule();
+        $this->addFlash('success', "{$result['scheduled']} soutenance(s) planifiée(s), {$result['failed']} échec(s).");
+        foreach ($result['details'] as $detail) {
+            $this->addFlash('info', $detail);
+        }
+
+        return $this->redirectToRoute('app_defense_index');
+    }
+
+    #[Route('/publish', name: 'app_defense_publish', methods: ['POST'])]
+    public function publish(
+        Request $request,
+        DefenseEntityRepository $repo,
+        DefenseWorkflow $workflow,
+        NotificationService $notifications,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyUnlessDefenseManager();
+        if (!$this->isCsrfTokenValid('publish_schedule', $request->request->get('_token'))) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+
+            return $this->redirectToRoute('app_defense_index');
+        }
+
+        $defenses = $repo->findBy(
+            ['status' => [DefenseStatus::PLANNED, DefenseStatus::RESCHEDULED]],
+            ['defenseDate' => 'ASC'],
+        );
         foreach ($defenses as $defense) {
-            $dateStr = $defense->getDefenseDate() ? $defense->getDefenseDate()->format('d/m/Y H:i') : '';
-            foreach ($defense->getJuryMembers() as $juryMember) {
-                $notifService->defenseScheduled($juryMember, $defense->getPfeSubject()->getTitle(), $dateStr, $defense->getId());
+            $workflow->publish($defense);
+        }
+        if ($defenses !== []) {
+            $em->flush();
+            foreach ($defenses as $defense) {
+                $this->notifyParticipants($defense, $notifications);
+            }
+        }
+        $this->addFlash('success', count($defenses) . ' soutenance(s) publiée(s).');
+
+        return $this->redirectToRoute('app_defense_index');
+    }
+
+    #[Route('/{id}/reschedule', name: 'app_defense_reschedule', requirements: ['id' => '\d+'])]
+    public function reschedule(
+        Request $request,
+        DefenseEntity $defense,
+        DefenseScheduler $scheduler,
+        DefenseWorkflow $workflow,
+        NotificationService $notifications,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyUnlessDefenseManager();
+        if (!in_array($defense->getStatus(), [DefenseStatus::PUBLISHED, DefenseStatus::RESCHEDULED], true)) {
+            $this->addFlash('error', 'Seule une soutenance publiée peut être replanifiée.');
+
+            return $this->redirectToRoute('app_defense_show', ['id' => $defense->getId()]);
+        }
+
+        $form = $this->createForm(DefenseRescheduleType::class, $defense);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            if (!$scheduler->isSlotAvailable($defense)) {
+                $form->addError(new FormError('Le créneau ne respecte pas les disponibilités ou entre en conflit avec une autre soutenance.'));
+            } else {
+                $workflow->reschedule($defense);
+                $em->flush();
+                $this->notifyParticipants($defense, $notifications);
+                $this->addFlash('success', 'La soutenance a été replanifiée et les participants ont été notifiés.');
+
+                return $this->redirectToRoute('app_defense_show', ['id' => $defense->getId()]);
             }
         }
 
-        $this->addFlash('success', "{$result['scheduled']} soutenance(s) planifiée(s), {$result['failed']} échec(s).");
-        $this->addFlash('info', implode('<br>', $result['details']));
-        return $this->redirectToRoute('app_defense_index');
+        return $this->render('defense/reschedule.html.twig', ['form' => $form, 'defense' => $defense]);
+    }
+
+    #[Route('/{id}/complete', name: 'app_defense_complete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function complete(
+        Request $request,
+        DefenseEntity $defense,
+        DefenseWorkflow $workflow,
+        EntityManagerInterface $em,
+    ): Response {
+        $this->denyUnlessDefenseManager();
+        if (!$this->isCsrfTokenValid('complete_' . $defense->getId(), $request->request->get('_token'))) {
+            $this->addFlash('error', 'Token CSRF invalide.');
+        } elseif (in_array($defense->getStatus(), [DefenseStatus::PUBLISHED, DefenseStatus::RESCHEDULED], true)) {
+            $workflow->complete($defense);
+            $em->flush();
+            $this->addFlash('success', 'La soutenance est terminée.');
+        } else {
+            $this->addFlash('error', 'Cette soutenance ne peut pas être terminée dans son état actuel.');
+        }
+
+        return $this->redirectToRoute('app_defense_show', ['id' => $defense->getId()]);
     }
 
     #[Route('/{id}/delete', name: 'app_defense_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(Request $request, DefenseEntity $defense, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $token = $request->request->get('_token');
-        if (!$this->isCsrfTokenValid('delete', $token)) {
+        $this->denyUnlessDefenseManager();
+        if (!$this->isCsrfTokenValid('delete', $request->request->get('_token'))) {
             $this->addFlash('error', 'Token CSRF invalide.');
-            return $this->redirectToRoute('app_defense_index');
+        } elseif ($defense->getStatus() !== DefenseStatus::PLANNED) {
+            $this->addFlash('error', 'Une soutenance publiée ne peut pas être supprimée.');
+        } else {
+            $em->remove($defense);
+            $em->flush();
+            $this->addFlash('success', 'Soutenance supprimée.');
         }
-        $em->remove($defense);
-        $em->flush();
-        $this->addFlash('success', 'Soutenance supprimée.');
+
         return $this->redirectToRoute('app_defense_index');
+    }
+
+    private function denyUnlessDefenseManager(): void
+    {
+        if (!$this->canManageDefenses()) {
+            throw $this->createAccessDeniedException();
+        }
+    }
+
+    private function canManageDefenses(): bool
+    {
+        return $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_ADMINISTRATION');
+    }
+
+    private function denyUnlessAvailabilityActor(): void
+    {
+        foreach ([
+            'ROLE_ADMIN',
+            'ROLE_ADMINISTRATION',
+            'ROLE_STUDENT',
+            'ROLE_ACADEMIC_SUPERVISOR',
+            'ROLE_COMPANY_SUPERVISOR',
+        ] as $role) {
+            if ($this->isGranted($role)) {
+                return;
+            }
+        }
+
+        throw $this->createAccessDeniedException();
+    }
+
+    private function canManageAllAvailabilities(): bool
+    {
+        return $this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_ADMINISTRATION');
+    }
+
+    private function currentUser(): User
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+
+    private function notifyParticipants(DefenseEntity $defense, NotificationService $notifications): void
+    {
+        $participants = $defense->getJuryMembers()->toArray();
+        $student = $defense->getStudent();
+        if ($student !== null) {
+            $participants[] = $student;
+        }
+
+        $notified = [];
+        $date = $defense->getDefenseDate()?->format('d/m/Y H:i') ?? '';
+        foreach ($participants as $participant) {
+            $key = $participant->getId() ?? spl_object_id($participant);
+            if (isset($notified[$key])) {
+                continue;
+            }
+
+            $notified[$key] = true;
+            $notifications->defenseScheduled(
+                $participant,
+                (string) $defense->getPfeSubject()?->getTitle(),
+                $date,
+                (int) $defense->getId(),
+            );
+        }
     }
 }

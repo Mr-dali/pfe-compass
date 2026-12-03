@@ -24,6 +24,15 @@
                 <p><strong>Salle :</strong> {{ defense.defenseRoom.name }}{% if defense.defenseRoom.building %} ({{ defense.defenseRoom.building }}){% endif %}</p>
                 <p><strong>Statut :</strong> <span class="badge {{ defense.statusBadgeClass }}">{{ defense.statusLabel }}</span></p>
                 {% if defense.notes %}<p><strong>Notes :</strong> {{ defense.notes }}</p>{% endif %}
+                {% if canManage and defense.status.value in ['PUBLISHED', 'RESCHEDULED'] %}
+                    <div class="d-flex gap-2 mt-3">
+                        <a class="btn btn-outline-primary" href="{{ path('app_defense_reschedule', {id: defense.id}) }}"><i class="bi bi-calendar-event"></i> Replanifier</a>
+                        <form method="post" action="{{ path('app_defense_complete', {id: defense.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('complete_' ~ defense.id) }}">
+                            <button type="submit" class="btn btn-success"><i class="bi bi-check-circle"></i> Marquer terminée</button>
+                        </form>
+                    </div>
+                {% endif %}
             </div>
         </div>
         <div class="col-md-6">
